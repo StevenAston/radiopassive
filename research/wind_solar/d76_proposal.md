@@ -1,6 +1,6 @@
-# D76 proposal: steel driver per tonne of hot metal; pig iron and crude steel 2024–25; Olympic Dam uranium 2024–25
+# D76: steel driver per tonne of hot metal; pig iron and crude steel 2024–25; Olympic Dam uranium and own-ore copper 2024–25; AUS uranium 2025; IOCG intermediate copper ore type
 
-Status: **draft for Steve, 2026-11-22. Nothing applied.** Staged files: `build/d76_staging/` (manifest `APPLY.md`), generator `research/wind_solar/build_d76_staging.py` (standard library, deterministic; it writes only `build/d76_staging/` and prints every number below). `docs/DECISIONS.md` is not edited; the draft row is in §8.
+Status: **APPROVED by Steve, 2026-12-02** (draft of 2026-11-22). Rulings: Q-A–Q-E approved as recommended (Q-E: own-ore copper); Q-F set by Steve (AUS uranium 2025); OD uranium FY2024–26 as read; the IOCG intermediate ore type (§9) and the steel wording are part of the package; the raw-input archive exclusions are recorded in `docs/DATA_ARCHIVE.md`. Recorded as **D76** in `docs/DECISIONS.md`; specs: WIND_SOLAR_SPEC v1.2 (§0.1, §14), NUCLEAR_SPEC §14.2 and §14.8, SCHEMA v2.6a. **`data/` and `pipeline/` are not yet changed.** Staged files: `build/d76_staging/` (manifest `APPLY.md`), generator `research/wind_solar/build_d76_staging.py` (standard library, deterministic; it writes only `build/d76_staging/` and prints every number below). Final numbers: §10.
 
 Labels: **[E]** read in the source; **[I]** author arithmetic; **[A]** assumption. All quantities are Bq (or Bq/a), t, Mt, t U.
 
@@ -12,7 +12,10 @@ Labels: **[E]** read in the source; **[I]** author arithmetic; **[A]** assumptio
 |---|---|---|
 | 1 | `steel_bf_route_share` (a placeholder for 1970–2025 and $Q_{\mathrm{pig}}/Q_{\mathrm{steel}}$ for 1950–69) is replaced by **`steel_hot_metal_ratio`** $h(y)=$ world `prod_pig_iron` / `prod_steel`, in **every** year, from measured data. The 35 steel-family (ST) factor rows become **per tonne of hot metal**. | ST rows +9.7 % (2010), +5.9 % (2020), +3.2 % (2024) at central; the ④ stream total rises by 0.8 %, 0.6 % and 0.2 % |
 | 2 | 47 production rows: world and 16 countries' pig iron and crude steel for 2025 (and GBR for 2024) from worldsteel, World Steel in Figures 2026; GBR pig iron 1995–2004 from the IISI Steel Statistical Yearbook 2005 (for B2). 4 new source rows (S0861–S0864). | $h(2025)$ is measured (0.6875). B2 now uses the UK's own hot metal |
-| 3 | `u_production_od` 2024–25 changes from the estimate 2,830 t U to the BHP-reported 3,055 and 2,675 t U. | Nuclear F6 (AUS, carved out) −22 % in 2024 and +15 % in 2025; F8 and the wind/solar CU-OD rows are unchanged |
+| 3 | `u_production_od` 2024–25 changes from the estimate 2,830 t U to the BHP-reported 3,055 and 2,675 t U. | **Final (with Q-E and Q-F, §10):** nuclear F6 AUS −22 % (2024) and +80 % (2025); F8 −5.5 % and −6.0 % (own-ore copper) |
+| 4 | **Q-E:** `prod_copper_od` 2024–25 = own-ore copper 203.1 and 202.0 kt (was 215 kt [A]) | CU-OD and F8 −5.5 % / −6.0 %; B share +0.05 percentage points |
+| 5 | **Q-F:** `u_production` AUS 2025 = 5,065 / 5,387 / 5,456 t U (was the 2024 carry-forward 3,104 / 4,598 / 6,811) | AUS nuclear 2025 +18.6 %; the OD cap no longer binds; world and six countries 2025 also from REQ (§10) |
+| 6 | **IOCG intermediate ore type** `iocg_intermediate_u` (§9); Prominent Hill 1,100 Bq/kg | 2024 weighted copper factor 4.17e7 → 4.75e7 (×1.14); ④ total +8.7 % (2024) |
 
 Validation (a scratch copy of the tree with the staged files overlaid, `wind_solar.py` with only the series name changed):
 - `python -m pipeline.validate --root .` reports **no issues**.
@@ -139,7 +142,7 @@ Recommended B2 text: "ST stack factors × GBR `prod_pig_iron` 1999 (hot metal; S
 
 ---
 
-## 2. Pig iron and crude steel data (staged: `data/activity/commodity_production.csv`, +47 rows appended, existing rows unchanged)
+## 2. Pig iron and crude steel data (staged: `data/activity/commodity_production.csv`, +47 rows appended; the only existing rows changed are `prod_copper_od` 2024–25, Q-E)
 
 **What the repository has:**
 - `prod_pig_iron` `XWL` 1910–2024 and 16 countries to 2024, from USGS/OWID. There is **no GBR pig iron in any year** and nothing for 2025.
@@ -184,7 +187,7 @@ UK context: GBR $h$ 2024 = 0.75 and 2025 = 0.62 (Port Talbot's blast furnaces cl
 
 ---
 
-## 3. Olympic Dam uranium (staged: `data/activity/uranium.csv`, 2 rows changed)
+## 3. Olympic Dam uranium (staged: `data/activity/uranium.csv`, 3 rows changed: `u_production_od` 2024–25 and, under Q-F, `u_production` AUS 2025)
 
 **Verified [E]:**
 - **FY2026 3,647 and FY2025 3,154 t:** BHP Operational Review FY2026, pdftotext line 429 (group table) and line 529 (Olympic Dam asset table, "Payable uranium").
@@ -198,13 +201,13 @@ All of Copper SA's uranium is OD's: Prominent Hill and Carrapateena have no uran
 | Year | Old (estimate, AUS × 0.6154, ±20 %) | **New** (low / central / high, t U) | AUS conventional cap $C$ (low / central / high) | Cap binds? |
 |---|---|---|---|---|
 | 2024 | 2,264 / 2,830 / 3,395 | 2,994 / **3,055** / 3,116 | 3,479 / 3,839 / 4,168 | no |
-| 2025 | 2,264 / 2,830 / 3,395 | **2,421** (capped from 2,621) / **2,675** / 2,728 | 2,421 / 3,839 / 5,994 | **low only** |
+| 2025 | 2,264 / 2,830 / 3,395 | **2,621** / **2,675** / 2,728 | 3,951 / 4,498 / 4,801 (with Q-F) | **no** |
 
-The 2025 low binds because AUS `u_production` 2025 is an extrapolation (3,104 / 4,598 / 6,811) with a wide low. The row is capped as the rule requires and the cap is noted. With the cap, the carve-out's low remainder is exactly 0, so no `clipped_difference` flag is raised. The premise `u_production_od` ≤ `u_production`$_{\mathrm{AUS}}$ holds.
+*Draft (2026-11-22):* the 2025 low bound was capped at 2,421 t U because AUS `u_production` 2025 was the extrapolated 3,104 / 4,598 / 6,811. **Final (Q-F):** AUS 2025 is 5,065 / 5,387 / 5,456 t U, the cap is 3,951 / 4,498 / 4,801 and no bound binds. The premise `u_production_od` ≤ `u_production`$_{\mathrm{AUS}}$ holds in every year.
 
 Basis changes `modelled` → `compiled`. `source_ids` become S0407;S0863 (2024) and S0407;S0863;S0864 (2025).
 
-**`prod_copper_od` consistency (not changed: copper files are left to the concurrent IOCG work).** BHP's Olympic Dam cathode [E] is:
+**`prod_copper_od` (Q-E, approved: own-ore copper; final 2024 203.1 kt, 2025 202.0 kt).** BHP's Olympic Dam cathode [E] is:
 
 | FY | Cathode (kt) | Repository `prod_copper_od` |
 |---|---|---|
@@ -214,7 +217,7 @@ Basis changes `modelled` → `compiled`. `source_ids` become S0407;S0863 (2024) 
 | 2026 | 221.3 | — |
 
 - **The 215 kt estimate is confirmed** to within 0.3 % (2024) and 0.5 % (2025). Replacing it with 215.7 / 214.0 ±2 % would move CU-OD (④) and nuclear F8 by +0.3 % and −0.5 %, and shift `cu_class_share_iocg_high_u` by the same tiny OD share difference.
-- **Caveat:** cathode includes Prominent Hill and Carrapateena concentrate smelted at OD (transfers of 12.0 kt in FY2025 and 9.9 kt in FY2026 [E]). OD's own-ore copper is therefore about 202 kt (FY2025) and 211 kt (FY2026) [I]. Which definition the OD pool should use is Q-E.
+- **Caveat:** cathode includes Prominent Hill and Carrapateena concentrate smelted at OD (transfers of 12.6 kt in FY2024 [E, Annual Report 2025 text], 12.0 kt in FY2025 and 9.9 kt in FY2026 [E]). OD's own-ore copper is therefore 203.1 kt (FY2024), 202.0 kt (FY2025) and 211.4 kt (FY2026) [I]. **Q-E resolved: own ore**, applied where the transfer is reported (FY2024, FY2025); FY2023 and earlier keep their values (no transfer figure in hand).
 
 **Effects:**
 - **Nuclear F6 (AUS, carved-out conventional tailings):** the remainder $C^{\mathrm{AUS}}_c-P^{\mathrm{OD}}$ changes as follows.
@@ -230,7 +233,7 @@ Basis changes `modelled` → `compiled`. `source_ids` become S0407;S0863 (2024) 
 
 ---
 
-## 4. Wording fixes (text for the specs; not yet applied)
+## 4. Wording fixes (applied 2026-12-02: WIND_SOLAR_SPEC v1.2, NUCLEAR_SPEC §14.2, `commodity_notes.md` §2 and §3.2)
 
 | Where | Now | Proposed |
 |---|---|---|
@@ -264,6 +267,8 @@ Code: `pipeline/streams/wind_solar.py` line 110, `BF_SERIES = "steel_bf_route_sh
 
 ## 6. Open questions
 
+**Resolutions (Steve, 2026-12-02):** Q-A–Q-D as recommended; Q-E own-ore copper; Q-F AUS 2025 = 5,065 / 5,387 / 5,456 t U; Q-G: S0861–S0864 were still free and are used; the IOCG sources are S0865–S0869 (S0462 onward were taken by D74 Appendix A).
+
 - **Q-A.** Split ST slag into BF slag (per t HM, 0.2–0.3 t/t) and BOS slag (per t BOF steel, about 0.1–0.13 t/t)? This needs a BOF-share series by year. Recommendation: **not now**; the combined W48 basis is exact at the source plant.
 - **Q-B.** Add an explicit pellet/sinter split or a DRI tailings term? Recommendation: **record as known limits** (§1.5) and revisit with a sinter-share source.
 - **Q-C.** Replace the 2024 USGS/OWID pig-iron and steel rows with worldsteel 2024 for consistency with 2025? Recommendation: **keep USGS/OWID to 2024**. The $h$ break is 0.2 %.
@@ -272,7 +277,7 @@ Code: `pipeline/streams/wind_solar.py` line 110, `BF_SERIES = "steel_bf_route_sh
 - **Q-F.** A `u_production` AUS 2025 value (WNA) would remove the 2025 cap and the extrapolated AUS bounds.
 - **Q-G.** Source ids S0861–S0864 were free on 2026-11-22. The generator refuses to stage on a clash; renumber if the concurrent IOCG task takes them first.
 
-## 7. Tests and oracle (for the test-writer; not staged)
+## 7. Tests and oracle (superseded by WIND_SOLAR_SPEC §14.3 and NUCLEAR_SPEC §14.8, which add the copper, Q-E and Q-F items)
 
 - **`test_wind_solar.py`:**
   - rename `steel_bf_route_share` → `steel_hot_metal_ratio` (8 places);
@@ -283,6 +288,64 @@ Code: `pipeline/streams/wind_solar.py` line 110, `BF_SERIES = "steel_bf_route_sh
 - **`wind_solar_oracle.py`:** rename the series (line 110).
 - **Nuclear tests:** no change (they pass on the staged data).
 
-## 8. Draft D76 row (not yet in `docs/DECISIONS.md`)
+## 8. Draft D76 row (superseded: the final row is in `docs/DECISIONS.md`, 2026-12-02)
 
 > | D76 | 2026-11-2x | Steel driver per tonne of hot metal; pig iron and crude steel 2024–25; Olympic Dam uranium 2024–25 (Steve, ‹wording of approval›). **(a)** A blast furnace makes hot metal (pig iron), not steel: `steel_bf_route_share` (route-share placeholder 1970–2025, pig-iron/steel ratio 1950–69) is replaced by **`steel_hot_metal_ratio`** = world `prod_pig_iron`/`prod_steel` in every year (measured, not a placeholder; exact scalar). The 35 steel (ST) rows of `commodity_factors.csv` (`commodity:0031`–`0065`) are re-expressed **per tonne of hot metal**. Each per-t-steel figure is divided by its own source's ratio (NRPB-W48 Scunthorpe 3.7/3.9; RP-135 IJmuiden already per t primary iron) or by 0.9 where none is given (UNSCEAR, WSA; flagged). No ST term stays per t crude steel: BOS slag and slurry are inside the W48-based slag and dust rows. DRI-EAF and scrap-EAF carry no ironmaking residue by construction; sinter- vs pellet-fed furnaces are a known limit. The `commodity_fuel_inputs.csv` steel coal row moves to per t hot metal. Effect: ST rows +9.7 % (2010) and +5.9 % (2020) at central; ④ +0.8 % and +0.6 %. B2 uses GBR `prod_pig_iron` 1999 (12.139 Mt): Pb-210 2.84 (known miss), Po-210 1.13. **(b)** `commodity_production.csv` +47 rows: worldsteel World Steel in Figures 2026 (S0861) pig iron and crude steel 2025 for `XWL` and 16 countries, GBR 2024–25 ('e' estimates flagged, ±5 %); GBR pig iron 1995–2004 from the IISI Steel Statistical Yearbook 2005 (S0862). **(c)** `u_production_od` 2024–25 = BHP payable uranium FY2024 3,603 t and FY2025 3,154 t (S0863, S0864) × 0.848, ±2 % (NUCLEAR_SPEC §14.2 rule); the 2025 low is capped at the AUS conventional low (2,421 t U). Nuclear F6 AUS changes by −22 % (2024) and +15 % (2025); F8 and CU-OD are unchanged. `prod_copper_od` 2024–25 (215 kt [A]) is confirmed by BHP cathode 215.7 / 214.0 kt and left for the copper work. Staged under `build/d76_staging/` (`APPLY.md`). | Steve, 2026-11-2x; `research/wind_solar/d76_proposal.md`; WIND_SOLAR_SPEC v1.2; NUCLEAR_SPEC §14.2 |
+
+---
+
+## 9. IOCG intermediate ore type (added to D76 by Steve, 2026-12-02)
+
+Follows `research/wind_solar/iocg_uranium.md` (2026-11-22), with Steve's member list and grades. Staged in `commodity_factors.csv` (`commodity:0187`–`0226`), `wind_solar_shares.csv` (`cu_class_share_iocg_intermediate_u`), `vocab.json`, `sources.csv` (S0866–S0869).
+
+**Members and inputs** (U in ore taken as U in tailings, U not recovered; 1 ppm U = 12.35 Bq/kg U-238; Th-232 15 / 40 / 100 Bq/kg [A]):
+
+| Member | U ppm low / central / high | Basis | Tailings t per t Cu | 2024 output (kt Cu) [A] |
+|---|---|---|---|---|
+| Salobo (BRA) | 32 / 42.7 / 57 | Hitzman and Valenta 2005 Table 1 (S0866; Requia and Fontboté 2000: mean 32 of 4 samples, one 57); central the geometric mean; concentrate 52 ppm (S0867) consistent | 150 / 177 / 210 | 207 |
+| Sossego (BRA) | 10 / 60 / 75 | S0866 Table 1: Sossego body about 60 ppm; the larger Sequeirinho body under 10 ppm (low); high +25 % [A] | 90 / 110 / 130 | 80 |
+| Ernest Henry (AUS) | 37.5 / 50 / 62.5 | S0866 Table 1, 50 ppm (**new**); ±25 % [A] | 90 / 110 / 130 | 80 |
+| Lumwana (ZMB) | 8.7 / 33 / 60 | Tailings solids 33 ppm (2005 EIA, S0869); low the U resource spread over the copper resource (S0868); high for imperfect segregation [A] | 190 / 210 / 240 | 138 |
+
+Confirmed in `porphyry_stratiform` (class B): Candelaria 3–5 ppm and Manto Verde 3 ppm (S0866 Table 1). **Prominent Hill** (class A, `iocg_high_u`): U-238 900 / **1,100** / 1,420 Bq/kg (Habibi et al. 2026 Table 1 head U₃O₈ 105 ppm, S0458; high the finest fraction); Hitzman and Valenta give 103 ppm U in ore (1,270 Bq/kg), consistent.
+
+**Registry rows** (region `XWL`, Cu-tonnage-weighted composites by membership era; tonnages are company-level recollections [A] ±20 %):
+
+| Window | Weights | `U238+` (Bq per t Cu) low / central / high | S5 central |
+|---|---|---|---|
+| 1997–2003 | Ernest Henry 1.00 | 4.17e7 / 6.79e7 / 1.00e8 | 2.76e8 |
+| 2004–2007 | Sossego 0.51, Ernest Henry 0.49 | 2.60e7 / 7.49e7 / 1.11e8 | 3.04e8 |
+| 2008–2011 | Sossego 0.36, Ernest Henry 0.30, Lumwana 0.35 | 2.34e7 / 7.89e7 / 1.35e8 | 3.21e8 |
+| 2012–2025 | Salobo 0.35, Sossego 0.19, Ernest Henry 0.17, Lumwana 0.29 | 3.59e7 / 8.45e7 / 1.43e8 | 3.45e8 |
+
+**Class share:** `cu_class_share_iocg_intermediate_u` = member copper / `prod_copper` XWL: 0 to 1996, 0.0017 (1997), 0.011 (2004), 0.018 (2008), 0.022 (2010), 0.023 (2012–2020), 0.0220 (2024–25). `cu_class_share_porphyry_stratiform` is reduced by the same amount (and in 2024–25 raised by the smaller OD share), so B + A + I + C + OD = 1 in every year. D6: CU-I uses `d6_value_share_copper_porphyry` (0.85 placeholder; flagged, WIND_SOLAR_SPEC §14.4).
+
+**Citation fix:** `ijerph-13-00138` is Kamunda, Mathuthu and Madhuku 2016 (South African gold tailings); `copper_classes.md` §10 item 7 described it as "Zambian sediments". Corrected there and in `iocg_uranium.md`; no registry row cites it.
+
+## 10. Final numbers (generator output and a scratch rebuild, 2026-12-02)
+
+Scratch tree: `data/` with `build/d76_staging/` overlaid and the four-line `wind_solar.py` change of WIND_SOLAR_SPEC §14.1; `pipeline.validate`, `wind_solar --write` and `nuclear --write` run there.
+
+**Steel (ST rows, ④ default, central, Bq/a):** 2010 7.42e11 → 8.14e11 (**+9.7 %**), 2020 4.30e12 → 4.55e12 (**+5.9 %**), 2024 7.45e12 → 7.69e12 (+3.2 %), 2025 9.26e12 → 9.61e12 (+3.7 %). As shares of ④: +0.83 %, +0.59 %, +0.22 %, +0.28 %.
+
+**B2 (UK 1999):** GBR hot metal 12.139 Mt; Pb-210 5.97e10 (**ratio 2.84**, documented known miss), Po-210 1.53e11 (**ratio 1.13**, pass).
+
+**Olympic Dam and AUS:** `u_production_od` 2024 2,994 / 3,055 / 3,116 t U and 2025 2,621 / 2,675 / 2,728 (no cap binds); `prod_copper_od` 203.1 and 202.0 kt; `u_production` AUS 2025 5,065 / 5,387 / 5,456 t U. Remainder $C_c-P^{\mathrm{OD}}_c$ 784 t U (2024) and 1,824 t U (2025). Nuclear AUS default central: 2024 1.444e15 → 1.430e15 (−1.0 %; F6 5.15e13 → 3.99e13, F8 5.15e13 → 4.87e13); 2025 1.444e15 → 1.713e15 (+18.6 %; F1–F5 ×1.172, F6 → 9.29e13, F8 → 4.84e13).
+
+**World and other countries 2025 (Q-F follow-up):** `XWL` 2025 would have been 634 t U below the listed countries, so `u_production` 2025 for `XWL` (67,331), KAZ (25,864), CAN (13,398), NAM (8,819), UZB (7,038), RUS (2,629) and NER (0) t U is taken from REQ Table 8.1 (kt read as U₃O₈ × 0.848, ±3 %, world ±5 %, flagged; previously extrapolated). Rest of world 2025 = 1,347 t U (was 155); no `negative_residual`; 2025 uranium mining and milling 1.24e16 → 1.32e16 Bq/a (+6.5 %). Nuclear tests on the scratch tree: 355 passed, 3 failed (baseline comparisons, NUCLEAR_SPEC §14.8 item 9), 4 xfailed.
+
+**Weighted copper tailings factor, 2024 (S5, before D6, Bq per t Cu):**
+
+| Case | Low | Central | High |
+|---|---|---|---|
+| `copper_classes.md` §4.3 (OD at 322 kt) | 2.6e7 | 4.8e7 | 2.0e8 |
+| D74 files (data/ today) | 2.05e7 | 4.17e7 | 1.85e8 |
+| **D76** | **2.31e7** | **4.75e7** | **1.93e8** |
+
+D76 central contributions: B 2.16e7 (45 %), OD 1.21e7 (25 %), class I 7.57e6 (16 %), PH+CP 4.21e6 (9 %), C 2.02e6 (4 %). Central ×1.14 against the D74 files and −1 % against the `copper_classes.md` headline. 2010: 4.50e7 → 5.10e7 (×1.13); 2020: 4.20e7 → 4.90e7 (×1.17).
+
+**④ stream totals (default, central):** 2010 8.66e12 → 9.36e12 (+8.1 %), 2020 4.35e13 → 4.78e13 (+9.9 %), 2024 1.084e14 → 1.178e14 (+8.7 %), 2025 1.255e14 → 1.363e14 (+8.6 %). Copper at `XXX` (CU-B + CU-I + smelter) +23 % to +28 %; copper at `AUS` (OD + PH/CP) −2 % to −7 %; steel as above. Row count unchanged (15,298).
+
+**Tier 2 T&D copper (2024, indicative; `tier2_memo.md` conventions):** central 3.0 Mt × 4.75e7 × 0.85 = **1.21e14 Bq/a** (low 2.0 Mt × 2.31e7 × 0.70 = 3.2e13; high 4.5 Mt × 1.93e8 = 8.7e14); D74 files 1.06e14; memo 1.23e14. BESS copper central 4.3e12.
+
+**Validation:** `pipeline.validate` reports no issues on the scratch tree (after the S0866 url fix); wind_solar log `no_factor` 0, `no_driver` 0, `placeholder_share` 37 (was 40); nuclear tests: see `build/d76_staging/APPLY.md`.

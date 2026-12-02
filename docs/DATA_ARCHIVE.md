@@ -1,6 +1,6 @@
 # Raw-input archive (D72, zpaqfranz part)
 
-Status: approved by Steve 2026-11-06 as the second half of D72 (the first half, gzipped stream outputs, is LIB_SPEC §11). DVC was considered and rejected. This file is the contract for the code-writer of `research/activity/scripts/raw_manifest.py`, for the spec-blind test-writer, and the runbook Steve follows on Windows.
+Status: approved by Steve 2026-11-06 as the second half of D72 (the first half, gzipped stream outputs, is LIB_SPEC §11). DVC was considered and rejected. **Amended 2026-12-02 (D76, approved by Steve):** the manifest and the archive skip `import/trash/` and Office lock files (`~$…`); see §1, §4.2, §4.3, §6 F and §7 item 5. This file is the contract for the code-writer of `research/activity/scripts/raw_manifest.py`, for the spec-blind test-writer, and the runbook Steve follows on Windows.
 
 **Problem.** Two inputs are not versioned by git: the large downloads in `research/activity/raw/` (about 580 MB, listed in `research/activity/raw/.gitignore`, fetched by `research/activity/scripts/fetch_inputs.py`), and `import/` (Steve's PDFs and spreadsheets, about 17 MB). Upstream sources revise or remove files, so a commit cannot be rebuilt unless the exact raw files it used can be recovered.
 
@@ -20,6 +20,8 @@ Status: approved by Steve 2026-11-06 as the second half of D72 (the first half, 
 | Every file under `research/activity/raw/` that is **ignored and untracked** by git: today `INTL.txt`, `INTL.zip`, `eia_annual.json`, `eta_us.json`, `owid-energy.csv`, `fao/forestry.zip`, `fao/x/*` and any other `*.zip`. `ember.csv` is listed in `.gitignore` but absent on 2026-11-05; it is archived whenever it exists. | Every **tracked** file, including tracked files that happen to match an ignore pattern. Git already stores them. |
 | Every file under `import/` that is ignored and untracked. | `MANIFEST.csv` itself (tracked), `.gitignore` files, and anything outside the two roots. |
 | | Untracked files that are **not** ignored (they are meant to be committed; `check` reports them, see 4.3). |
+| | **Everything under `import/trash/`** (Steve's discard folder; D76, 2026-12-02), at any depth. |
+| | **Office lock files:** any file whose **name** (the last path component) begins with `~$`, in any directory under either root (for example `import/~$notes.docx`). They are transient files Word and Excel create while a document is open. |
 
 Measured 2026-11-05: 11 ignored files in `research/activity/raw/`, 580.6 MB, SHA-256 of all of them in 5.5 s on the 2-core sandbox; `import/` holds 72 files, 17 MB.
 
@@ -81,7 +83,13 @@ python research/activity/scripts/raw_manifest.py check [--root DIR] [--manifest 
 - `--include`: a repo-relative directory, and the option can be repeated. The default is the two directories `research/activity/raw` and `import`. A missing included directory contributes no files and is not an error.
 - `--date`: overrides "today (UTC)". It exists for tests and for back-filling.
 
-**File set.** Run `git -C <root> ls-files --others --ignored --exclude-standard -z -- <include dirs>`. This gives the files that are untracked and ignored. Then drop the manifest file itself.
+**File set.** Run `git -C <root> ls-files --others --ignored --exclude-standard -z -- <include dirs>`. This gives the files that are untracked and ignored. Then drop:
+
+- the manifest file itself (§7 item 1);
+- **(D76)** every path that starts with `import/trash/` (repo-relative POSIX path; the comparison is case-sensitive and on whole path components, so `import/trashcan/x` and `import/sub/trash/x` are **kept**);
+- **(D76)** every path whose last component begins with `~$` (Office lock files), under any include directory.
+
+The two D76 exclusions apply whatever `--include` says: they are fixed rules, not defaults, and they also apply to the `untracked-not-ignored` stderr list of `check`. Excluded files are silent (no stderr line). Because they are never in the file set, a manifest written before D76 that lists such a path reports it as `missing` in `check`, and the next `write` drops the row.
 
 - Tracked files are never in this set, even if they match an ignore pattern. This is how git behaves, and it is what "excluded because git already has them" means.
 - Symbolic links are skipped and listed on stderr as `skipped symlink <path>`.
@@ -126,7 +134,7 @@ Two consequences:
 
 ```bat
 python research\activity\scripts\raw_manifest.py write
-zpaq a "%RADIOPASSIVE_ARCHIVE%" research\activity\raw import -m3
+zpaq a "%RADIOPASSIVE_ARCHIVE%" research\activity\raw import -m3 -not "import/trash/*" -not "*/~$*"
 zpaq l "%RADIOPASSIVE_ARCHIVE%" -all
 git add research/activity/raw/MANIFEST.csv
 git commit -m "D72: raw-input manifest"
@@ -137,10 +145,12 @@ git commit -m "D72: raw-input manifest"
 ```bat
 python research\activity\scripts\raw_manifest.py check
 python research\activity\scripts\raw_manifest.py write
-zpaq a "%RADIOPASSIVE_ARCHIVE%" research\activity\raw import -m3
+zpaq a "%RADIOPASSIVE_ARCHIVE%" research\activity\raw import -m3 -not "import/trash/*" -not "*/~$*"
 git add research/activity/raw/MANIFEST.csv
 git commit -m "Raw inputs refreshed (MANIFEST)"
 ```
+
+**Exclusions (D76).** The two `-not` options keep the archive in step with the manifest (§1, §4.2): nothing under `import/trash/` and no Office lock file (`~$…`) is archived. **Check with `zpaq h a`** before first use (§5.3): that zpaqfranz accepts `-not` after the paths, that `*` matches across `/` (so `*/~$*` catches lock files at any depth), and whether stored paths use `/` on Windows (if they keep `\`, write `-not "import\trash\*" -not "*\~$*"` instead). Confirm with `zpaq l "%RADIOPASSIVE_ARCHIVE%" -all` after a throwaway add of a folder that holds a `trash\` subfolder and a `~$x.docx` file: neither may be listed.
 
 - The `check` run is there to see what changed. Exit 1 is expected.
 - The archive also captures tracked files under `research/activity/raw`, which is harmless: zpaq deduplicates them and they are small. Run the commands from the repo root, so that stored paths are relative and a restore lands in the right place.
@@ -202,6 +212,7 @@ Flags marked **check** come from zpaq 7.15 and zpaqfranz documentation as recall
 | Extract as of a date or version | `zpaq x <arch> -until <date or N> -to <dir>` | **check** the date syntax (zpaq takes `YYYY-MM-DD HH:MM:SS`, and partial dates like `2026-11-06` mean the start of that day, so use the next day or a full timestamp to include versions added that day) and how `-to` maps stored relative paths. |
 | Test archive integrity | `zpaq t <arch>` | **check** |
 | SHA-256 of files on disk, to cross-check the manifest | `zpaq sum <paths> -sha256` | **check** (the flag name may differ); `certutil -hashfile <file> SHA256` is the built-in fallback. |
+| Exclude files from an add (D76) | `zpaq a <arch> <paths...> -not "import/trash/*" -not "*/~$*"` | **check with `zpaq h a`**: `-not` exists in zpaq 7.15 and zpaqfranz (wildcards `*` and `?`); not confirmed here are the path separator zpaqfranz matches on Windows and whether `*` spans `/`. See §4.3. |
 
 **Not used:** encryption (`-key`). If it is ever added, losing the password loses every version.
 
@@ -253,17 +264,29 @@ Tests go in `research/activity/tests/test_raw_manifest.py`, or in `pipeline/test
 1. `write` over an unreadable or malformed manifest exits 2 and leaves it unchanged.
 2. A symlink under an include directory is skipped with a stderr note (skip this test where symlinks cannot be created).
 
+**F. Exclusions (D76).** Each test also asserts that no stderr line names the excluded file.
+
+1. An ignored, untracked file `import/trash/old.pdf` and one in a nested folder `import/trash/2026/x.xlsx` are **not** listed by `write`, not reported by `check`, and absent from the manifest.
+2. `import/trashcan/a.pdf` and `import/sub/trash/b.pdf` (ignored, untracked) **are** listed (whole-component match at `import/trash/` only).
+3. `import/~$report.docx`, `import/acaa/~$2019.xlsx` and `research/activity/raw/~$INTL.xlsx` (ignored, untracked) are not listed; `import/a~$b.pdf` and `import/x~$.pdf` **are** listed (the rule tests the start of the last component only).
+4. An **untracked, not-ignored** `import/trash/n.pdf` or `import/~$n.docx` gives no `untracked-not-ignored` stderr line.
+5. With `--include import/trash` the exclusion still applies: the file set is empty and `write` writes a header-only manifest; `check` against it exits 0 with `check: OK (0 files)`.
+6. A manifest that lists `import/trash/old.pdf` (written by hand in the test) makes `check` print `missing import/trash/old.pdf` and exit 1 even though the file exists; the next `write` drops the row.
+7. Lock-file exclusion is by name prefix only: a file `~$x` whose content is ordinary bytes is excluded; a file named `report.docx` whose content begins with `~$` is listed.
+
 **Done when:**
 
-- items A–E pass;
+- items A–F pass;
 - `raw_manifest.py write` has been run on Steve's machine and `MANIFEST.csv` is committed;
 - the first `zpaq a` has been made to `%RADIOPASSIVE_ARCHIVE%`;
 - a test restore (5.2) of that version into a scratch folder makes `raw_manifest.py check` exit 0;
-- the flags marked **check** in 5.3 have been confirmed or corrected in this file;
-- `import/` is confirmed ignored in the real repo (§1).
+- the flags marked **check** in 5.3 have been confirmed or corrected in this file, including the D76 `-not` patterns;
+- `import/` is confirmed ignored in the real repo (§1);
+- **(D76)** the committed `MANIFEST.csv` has no row under `import/trash/` and no row whose file name begins `~$`, and `zpaq l "%RADIOPASSIVE_ARCHIVE%" -all` lists no such path in the newest version.
 
 ## 7. Clarifications after the test round (orchestrator, 2026-11-06)
 1. Self-exclusion: the manifest never lists **the manifest file in use** (the `--manifest` path when given) **nor the default `research/activity/raw/MANIFEST.csv`**.
 2. `write` prints removed files with the kind `missing`, in the same format as `check`.
 3. A malformed manifest (wrong header or field count, CRLF, uppercase or wrong-length sha256, unparseable `fetched` date, negative size) makes `check` and `write` exit 2 with a message naming the line.
 4. `import/` is confirmed git-ignored in the real repository (`.gitignore` line `import/`).
+5. **Exclusions (D76, Steve 2026-12-02).** The file set never contains a path under `import/trash/` or a file whose name begins `~$` (§1, §4.2). The rule is fixed in the helper (no option turns it off), is applied after the git listing and before hashing (excluded files are never read), and covers the `untracked-not-ignored` stderr list too. The archive side uses `zpaq a … -not "import/trash/*" -not "*/~$*"` (§4.3; **check with `zpaq h a`**). Files already in older archive versions stay there (append-only); only new versions omit them. Test items: §6 F1–F7. Done: the §6 D76 done condition.

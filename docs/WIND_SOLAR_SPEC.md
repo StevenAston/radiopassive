@@ -1,6 +1,6 @@
 # `pipeline/streams/wind_solar.py`: stream script contract (Task 2.4, wind and solar materials)
 
-Status: **v1.1 (2026-11-11): v1.0 FINAL (approved by Steve as D74) plus the clarifications after the spec-blind test round (§13.9–§13.20, S1–S11), written into the body.** For the test-writer and the code-writer. Steve approved every resolution of §0 on 2026-11-11 (Q1: a fourth copper ore type `iocg_olympic_dam`; Q2: a `factor_id` column `commodity:NNNN`; Q3–Q18 as recommended, including the housekeeping of Q14). The schema (v2.6), library (v1.6), vocabulary, registry, engine-parameter, source and activity changes this contract depends on are built and staged under `build/d74_staging/` (manifest `build/d74_staging/APPLY.md`, generator `research/wind_solar/build_d74_staging.py`); they enter `data/` in one commit after the v2.6 validator and LIB v1.6 pass their spec-blind tests, because the current validator rejects the new columns (§12). The Tier 2 `grid` stage (`research/tier2_memo.md`) is **not** in scope; it is named only as a possible later extension (§7.4).
+Status: **v1.2 (2026-12-02): D76 approved by Steve** (steel driver per tonne of hot metal; pig iron and crude steel 2024–25; Olympic Dam uranium and own-ore copper 2024–25; AUS uranium 2025; IOCG intermediate copper ore type; §0.1, §14). D76 data are staged under `build/d76_staging/` (manifest `build/d76_staging/APPLY.md`, generator `research/wind_solar/build_d76_staging.py`); they enter `data/` after the code change of §14.1 and the spec-blind tests of §14.3 pass. Earlier: **v1.1 (2026-11-11): v1.0 FINAL (approved by Steve as D74) plus the clarifications after the spec-blind test round (§13.9–§13.20, S1–S11), written into the body.** For the test-writer and the code-writer. Steve approved every resolution of §0 on 2026-11-11 (Q1: a fourth copper ore type `iocg_olympic_dam`; Q2: a `factor_id` column `commodity:NNNN`; Q3–Q18 as recommended, including the housekeeping of Q14). The schema (v2.6), library (v1.6), vocabulary, registry, engine-parameter, source and activity changes this contract depends on are built and staged under `build/d74_staging/` (manifest `build/d74_staging/APPLY.md`, generator `research/wind_solar/build_d74_staging.py`); they enter `data/` in one commit after the v2.6 validator and LIB v1.6 pass their spec-blind tests, because the current validator rejects the new columns (§12). The Tier 2 `grid` stage (`research/tier2_memo.md`) is **not** in scope; it is named only as a possible later extension (§7.4).
 
 Derived from METHODS §2.3, §3, §5, §6.1–§6.3, §8, §10 (D6, §10.2 attribution, §10.3 negligibility), §11; SCHEMA v2.5 and **v2.6** (D74); `docs/LIB_SPEC.md` v1.6 (§3.1 `select`, §10 and §12: exact-equality `substream` and `ore_type` keys); `docs/DECISIONS.md` D1–D74; `PLAN.md` Task 2.4; `research/wind_solar/commodity_notes.md`, `copper_classes.md`, `commodity_factors_draft.csv` (208 rows), `material_intensity_v2.csv` (222 rows), `copper_class_shares.csv`, `co_product_inputs.csv`, `sources_task24_proposed.csv`; `research/tier2_memo.md`; `data/activity/capacity_additions.csv`. Modelled on `docs/OIL_GAS_SPEC.md` v1.1 and `docs/OTHER_SPEC.md` v1.1 (structure, the coal lessons of COAL_SPEC §11–§12, the D71 clarifications), so where a convention is not restated here it is the oil and gas one. Where this file and METHODS disagree, METHODS wins and this file is a bug.
 
@@ -23,7 +23,7 @@ Steve, 2026-11-11: "approved everything". Each question of the v0.1 draft is lis
 | Q7 | `technology` on ④ rows | **`wind` or `solar`**, equal to the substream | §3.1 |
 | Q8 | Radon ε convention for new triples | **Tailings copy `u_tailings` (D62); all other residues D60 (emanation as upper bound)**; red mud 0.076/0.13/0.20 | Appendix A |
 | Q9 | PV before 2001, thin film, CSP | **PV rows 2001–2025, all c-Si; thin film negligible; CSP no rows (`no_intensity`)** | §4, §7.3, §10 |
-| Q10 | BF-route steel share | **Placeholder `steel_bf_route_share`** 0.90/0.80/0.68/0.71 by era, premise against `prod_pig_iron/prod_steel` | §2.1 group S |
+| Q10 | BF-route steel share | ~~Placeholder `steel_bf_route_share` 0.90/0.80/0.68/0.71 by era, premise against `prod_pig_iron/prod_steel`~~ **Superseded by D76:** `steel_hot_metal_ratio` = world `prod_pig_iron`/`prod_steel` (measured, every year); ST factors per tonne of hot metal | §2.1 group S, §0.1 |
 | Q11 | Wind permanent-magnet shares | **Placeholders** onshore 0/0.10/0.25/0.30, offshore 0/0.20/0.50/0.75 by era | §2.1 group S |
 | Q12 | PV utility share and rooftop intensity | **Placeholder `pv_utility_share`** 0.30/0.55/0.60; rooftop = utility intensities with concrete 0 and steel × 0.5 [A] | §2.1 groups I, S |
 | Q13 | Benchmarks without a stream-level reference | **Component benchmarks** B1–B4 accepted as done condition (e); absence of a stream-level estimate documented as a structural known miss | §9(e) |
@@ -34,6 +34,24 @@ Steve, 2026-11-11: "approved everything". Each question of the v0.1 draft is lis
 | Q18 | The nine `wind_solar` impoundment-failure events | **Markers only**; no transfer rows in ④ | §2.2 |
 
 Not decided and not in scope: the Tier 2 `grid` stage (§7.4).
+
+### 0.1 D76 resolutions (Steve, 2026-12-02)
+
+Source: `research/wind_solar/d76_proposal.md` (status approved, final numbers). Q-A–Q-E approved as recommended; Q-F set by Steve; the IOCG intermediate ore type and the steel wording are part of the package.
+
+| # | Question | Resolution (D76) | Where |
+|---|---|---|---|
+| Steel | Driver of the ST rows | **`steel_hot_metal_ratio`** $h(y)=$ `prod_pig_iron`$_{\mathrm{XWL}}$/`prod_steel`$_{\mathrm{XWL}}$, 1950–2025, measured (not a placeholder), exact scalar. The 35 ST rows (`commodity:0031`–`0065`) are **per tonne of hot metal**. Replaces `steel_bf_route_share` | §2.1, §4.2, §5.3 |
+| Q-A | Split ST slag into BF slag (per t hot metal) and BOS slag (per t BOF steel)? | **No.** The combined W48 basis is exact at the source plant; no BOF-share series exists | §5.3, §10 |
+| Q-B | Pellet/sinter split; DRI tailings term? | **No; recorded as known limits** (§10) | §10 |
+| Q-C | Replace USGS/OWID 2024 pig iron and steel by worldsteel 2024? | **No: USGS/OWID to 2024**, worldsteel 2025 (series break 0.2 % in $h$) | §2.1 group Q |
+| Q-D | Fill GBR `prod_pig_iron` 1970–94, 2005–23? | **No** (only 1995–2004 for B2, and 2024–25) | — |
+| Q-E | `prod_copper_od` basis | **Own-ore copper**: OD cathode net of the Prominent Hill/Carrapateena concentrate smelted at OD, wherever BHP reports the transfer: 2024 = FY2024 215.7 − 12.6 = **203.1 kt**, 2025 = FY2025 214.0 − 12.0 = **202.0 kt** (±2 %, compiled). FY2026 211.4 kt (221.3 − 9.9) is outside the window. Years without a reported transfer keep their values (FY2021–23 read, earlier estimates) | §2.1 group D |
+| Q-F | `u_production` AUS 2025 | **5,065 / 5,387 / 5,456 t U** (low / central / high), basis `compiled`, flagged: central 6,353 t U₃O₈ mined and high 6,434 t U₃O₈ (calendar 2025, Steve), low the mean of DISR REQ September 2026 Table 8.1 FY2024–25 and FY2025–26 (5,750 and 6,196 t U₃O₈ = 4,876 and 5,254 t U; S0865). Follow-up: 2025 `XWL` and KAZ, CAN, NAM, UZB, RUS, NER from the same table (kt U₃O₈ × 0.848), so the rest of world stays positive | NUCLEAR_SPEC §14.2, §14.8 |
+| OD U | `u_production_od` 2024–25 | **BHP payable uranium** FY2024 3,603 t and FY2025 3,154 t × 0.848 (treated as U₃O₈) ±2 %: 2,994 / 3,055 / 3,116 and 2,621 / 2,675 / 2,728 t U. **No cap binds** (the 2025 AUS low is now 5,065). FY2026 3,647 t (3,093 t U) is noted for the future | NUCLEAR_SPEC §14.2 |
+| CU-I | Other IOCG uranium (the "+51 %" lever of v1.1 §10) | **New copper ore type `iocg_intermediate_u`** (class I): Salobo (32–57 ppm U), Sossego (about 60 ppm), Ernest Henry (50 ppm; Hitzman and Valenta 2005 Table 1, S0866) and Lumwana (tailings 33 ppm). Region `XWL`, composite rows by membership era. New share series `cu_class_share_iocg_intermediate_u`; `cu_class_share_porphyry_stratiform` rebalanced. Candelaria (3–5 ppm) and Manto Verde (3 ppm) confirmed in `porphyry_stratiform` | §2.1, §2.3, §5.1, §6.1 |
+| PH | Prominent Hill U-238 | **1,100 Bq/kg** central (Habibi et al. 2026 Table 1 head, S0458; low 900, high 1,420); Hitzman and Valenta give 103 ppm U, consistent | §2.3 |
+| Cite | `ijerph-13-00138` described as Zambian | **Corrected:** Kamunda et al. 2016 is South African gold tailings; no row cites it | `copper_classes.md` §10 |
 
 ### D74 as recorded (Steve, 2026-11-11)
 
@@ -96,7 +114,7 @@ Commodities $c$ written per class (others in `material_intensity_v2.csv` are dro
 | `wind_pm_share_onshore` | `XWL` | 1982–2025 | Q11 eras | S0400, S0413 |
 | `wind_pm_share_offshore` | `XWL` | 2001–2025 | Q11 eras | S0400 |
 | `pv_utility_share` | `XWL` | 2001–2025 | Q12 eras | S0444 |
-| `steel_bf_route_share` | `XWL` | 1950–2025 | Q10 eras | S0421 |
+| `steel_hot_metal_ratio` (D76) | `XWL` | 1950–2025 | **not a placeholder**: `prod_pig_iron`/`prod_steel` (`XWL`, central, exact; low = central = high) | S0831/S0807/S0410 (to 2024), S0861 (2025) |
 | `ree_route_share_bayan_obo` | `XWL` | 1982–2025 | 0.60 (to 2011), 0.55 (2012–25) | S0403, S0411, S0404 |
 | `ree_route_share_ionic_clay` | `XWL` | 1982–2025 | 0.35, 0.30 | S0403 |
 | `ree_route_share_monazite` | `XWL` | 1982–2025 | 0.05, 0.05 | S0404 |
@@ -105,6 +123,7 @@ Commodities $c$ written per class (others in `material_intensity_v2.csv` are dro
 | `cu_class_share_porphyry_stratiform` | `XWL` | 1950–2025 | from `copper_class_shares.csv` (B share); **not** a placeholder | S0826, S0807 |
 | `cu_class_share_iocg_high_u` | `XWL` | 1950–2025 | from `copper_class_shares.csv` A share **minus** OD share (Q1); estimates [A] | S0407 |
 | `cu_class_share_cu_co_stratiform` | `XWL` | 1950–2025 | from `copper_class_shares.csv` (C = DRC `prod_copper` / XWL) | S0826 |
+| `cu_class_share_iocg_intermediate_u` (D76) | `XWL` | 1950–2025 | (Salobo + Sossego + Ernest Henry + Lumwana copper) / `prod_copper` XWL; 0 before 1997; 2024 0.02196; company-level output recollections [A] ±20 %; **not** a placeholder | S0826, S0866 |
 | `d6_value_share_copper_porphyry` | `XWL` | 1950–2025 | 0.85 | S0410 |
 | `d6_value_share_copper_iocg_ph_cp` | `AUS` | 2009–2025 | 0.70 | S0407 (analogy) |
 | `d6_value_share_copper_cu_co` | `COD` | 1950–2025 | 0.85 | S1814 |
@@ -113,7 +132,7 @@ Commodities $c$ written per class (others in `material_intensity_v2.csv` are dro
 | `d6_value_share_zinc` | `XWL` | 1950–2025 | 0.60 (zinc against lead, silver) | S0410 |
 | `d6_value_share_silver` | `XWL` | 1950–2025 | 0.15 (by-product silver) | `commodity_notes.md` §3.8 |
 
-The three `cu_class_share_*` series plus `prod_copper_od / prod_copper` sum to 1 at central in every year (premise, §9(i)).
+The four `cu_class_share_*` series plus `prod_copper_od / prod_copper` sum to 1 at central in every year (premise, §9(i)). Since D76, B (`porphyry_stratiform`) $=1-A-I-C-s_{\mathrm{OD}}$.
 
 **Group D: D74(a) (new, §12 item A3).**
 
@@ -123,9 +142,9 @@ The three `cu_class_share_*` series plus `prod_copper_od / prod_copper` sum to 1
 | `u_production_od` | `uranium.csv` | `AUS` | 1988–2025 | `t` (t U) | nuclear carve-out only; premise here |
 | `od_value_share_u` ($w_U$) | `wind_solar_shares.csv` | `AUS` | 1988–2025 | `1` | §6.3, both streams; placeholder 0.12 (S0407) |
 
-OD copper: FY2021–23 read (S0407: 205.3, 138.4, 212.5 kt); other years mine-level estimates [A, ±20 %] from `copper_classes.md` §4.1, except **2024–25 = 215 kt [A]** (the 322 / 330 kt there are BHP Copper South Australia totals including PH and CP, so the PH+CP class share keeps its `copper_classes.md` tonnage and OD is held at the FY2023 level). OD uranium follows the NUCLEAR_SPEC §14.2 rule (BHP FY2021–23; 2024–25 = AUS × 0.6154; earlier years Cu × 0.01359; every bound capped at the AUS conventional tonnage).
+OD copper: FY2021–23 read (S0407: 205.3, 138.4, 212.5 kt); **2024–25 own-ore copper (D76 Q-E): 203.1 and 202.0 kt** (BHP cathode 215.7 and 214.0 kt less the Prominent Hill/Carrapateena concentrate smelted at OD, 12.6 and 12.0 kt Cu; S0863, S0864; ±2 %, `compiled`); other years mine-level estimates [A, ±20 %] from `copper_classes.md` §4.1. The PH+CP class share keeps its `copper_classes.md` tonnage. OD uranium follows the NUCLEAR_SPEC §14.2 rule (BHP FY2021–25 read; earlier years Cu × 0.01359; every bound capped at the AUS conventional tonnage; no cap binds with the D76 files).
 
-**Group Q: world production (exists, `commodity_production.csv`, `XWL`).** `prod_copper`, `prod_aluminium`, `prod_steel`, `prod_pig_iron`, `prod_ree_oxide`, `prod_silver`, `prod_zinc`, `prod_tin`, `prod_cement`: used only for the §4.3 attribution check $\sigma_c\le1$ and the OD share.
+**Group Q: world production (exists, `commodity_production.csv`, `XWL`).** `prod_copper`, `prod_aluminium`, `prod_steel`, `prod_pig_iron`, `prod_ree_oxide`, `prod_silver`, `prod_zinc`, `prod_tin`, `prod_cement`: used for the §4.3 attribution check $\sigma_c\le1$, the OD share and, through `prod_pig_iron`/`prod_steel` `XWL`, the hot-metal ratio (D76; the series is a stored activity series, the script does not recompute it). USGS/OWID to 2024, worldsteel (S0861) for 2025 (Q-C).
 
 ### 2.2 Other inputs
 
@@ -143,13 +162,14 @@ OD copper: FY2021–23 read (S0407: 205.3, 138.4, 212.5 kt); other years mine-le
 | CU-B | `copper` | `porphyry_stratiform` | `XWL` | U238+, U234, Th230, U235+, Ra226+, Pb210+, Po210, Th232, Ra228+, Th228+ | impounded / `metal_tailings` |
 | CU-OD | `copper` | `iocg_olympic_dam` (Q1) | `AUS` | as CU-B | impounded / `metal_tailings` |
 | CU-A | `copper` | `iocg_high_u` (PH, CP) | `AUS` | as CU-B | impounded / `metal_tailings` |
+| CU-I (D76) | `copper` | `iocg_intermediate_u` (Salobo, Sossego, Ernest Henry, Lumwana) | `XWL` | as CU-B | impounded / `metal_tailings`; windows 1997–2003, 2004–07, 2008–11, 2012–25 (`commodity:0187`–`0226`) |
 | CU-C | `copper` | `cu_co_stratiform` | `COD` | as CU-B | impounded / `metal_tailings` |
 | CU-SM | `copper` | `all` | `XWL` | Ra226+ (slag), Pb210+, Po210 (off-gas) | impounded and dispersed / `smelter_slag`; liberated / `air_stack` |
 | RE-BO | `ree_oxide` | `ree_bayan_obo` (Q6) | `CHN` | Th232, Ra228+, Th228+, U-series | impounded / `ree_tailings`, `ree_process_residue` |
 | RE-IC | `ree_oxide` | `ree_ionic_clay` | `CHN` | as registry | impounded / `other_commodity_residue` (Q15) |
 | RE-MZ | `ree_oxide` | `ree_monazite` | `XWL` | as registry | impounded and dispersed / `ree_process_residue` |
 | RE-MW | `ree_oxide` | `ree_mt_weld` | `MYS` | as registry | impounded / `ree_process_residue` |
-| ST | `steel` | `""` | `XWL` | stack Pb210+, Po210, Rn222+; slag U/Th series; dust; iron-ore tailings | liberated `air_stack`; impounded/dispersed `smelter_slag`; impounded `other_commodity_residue`, `iron_ore_tailings` |
+| ST | `steel` | `""` | `XWL` | **per t hot metal (D76)**: stack Pb210+, Po210, Rn222+; slag U/Th series; dust; iron-ore tailings | liberated `air_stack`; impounded/dispersed `smelter_slag`; impounded `other_commodity_residue`, `iron_ore_tailings` |
 | CI | `cast_iron` | `""` | `XWL` | zircon foundry sand | impounded / `other_commodity_residue` |
 | AL | `aluminium` | `""` | `XWL` | Th232, Ra228+, Th228+, U-series | impounded and dispersed / `red_mud` |
 | CE | `cement` | `""` | `XWL` | Pb210+, Po210, Rn222+ | liberated / `air_stack` |
@@ -169,7 +189,7 @@ A **family** is the set of registry rows sharing (`commodity`, `ore_type`, regio
 | `substream` | `wind` or `solar` (SCHEMA §5.1) |
 | `stage` | `commodity_supply` for every row; `end_of_life` has no rows (§7.3) |
 | `product` | the commodity (SCHEMA §5.5, required at commodity stages): one of `vocab.json` → `commodities` (with `cast_iron`, `tio2_pigment` added, Q14) |
-| `country` | `XXX` for `XWL` families; `AUS` (CU-OD, CU-A), `COD` (CU-C), `CHN` (RE-BO, RE-IC), `MYS` (RE-MW): the **place where the residue lies**, not the place of installation |
+| `country` | `XXX` for `XWL` families (including CU-I, whose members lie in BRA, AUS and ZMB: a composite like CU-B); `AUS` (CU-OD, CU-A), `COD` (CU-C), `CHN` (RE-BO, RE-IC), `MYS` (RE-MW): the **place where the residue lies**, not the place of installation |
 | `quantity`, `unit` | `flow`, `Bq/a` |
 | `basis` | `modelled`; the drivers' bases go into `notes` (§3.3) |
 | `allocation_variant`, `allocation_rule` | single-product families: `default`, `none`; joint families: all three variants, §6 |
@@ -185,7 +205,7 @@ A **family** is the set of registry rows sharing (`commodity`, `ore_type`, regio
 
 ### 3.2 Aggregation: one row per master key
 
-Several technology classes $k$ contribute to the same master key (e.g. copper tailings at `XXX` from `wind_on_nopm`, `wind_on_pm`, `wind_off_*` all land in substream `wind`). **The factor is applied per class and the class contributions are summed afterwards** (v1.1, S4): each contribution is computed stepwise (§4.2 steps 1–5), then the contributions that share a master key and variant are summed with **`sum_correlated`** (the same factor row multiplies every contribution, so they are fully correlated in it), listing the union of `factor_ids` and `source_ids`. No summed tonnage is formed before the factor. Wind and solar never merge (different `substream`). **Ore types that share a master key** (CU-OD and CU-A: both `AUS`, `metal_tailings`, same groups) are merged the same way **after** the D6 split, variant by variant (OD default $1-w_U$, PH/CP default `d6_value_share_copper_iocg_ph_cp`); the merged row's `notes` name both ore types and `factor_ids` lists both factor ids. Master rows have no `ore_type` column (SCHEMA §5.5); the §9(f) hand case recomputes both parts.
+Several technology classes $k$ contribute to the same master key (e.g. copper tailings at `XXX` from `wind_on_nopm`, `wind_on_pm`, `wind_off_*` all land in substream `wind`). **The factor is applied per class and the class contributions are summed afterwards** (v1.1, S4): each contribution is computed stepwise (§4.2 steps 1–5), then the contributions that share a master key and variant are summed with **`sum_correlated`** (the same factor row multiplies every contribution, so they are fully correlated in it), listing the union of `factor_ids` and `source_ids`. No summed tonnage is formed before the factor. Wind and solar never merge (different `substream`). **Ore types that share a master key** (CU-OD and CU-A: both `AUS`, `metal_tailings`, same groups) are merged the same way **after** the D6 split, variant by variant (OD default $1-w_U$, PH/CP default `d6_value_share_copper_iocg_ph_cp`); the merged row's `notes` name both ore types and `factor_ids` lists both factor ids. **D76: CU-I and CU-B share the `XXX` key** (same residue and groups) and merge the same way after the D6 split, variant by variant; both use `d6_value_share_copper_porphyry`, so the merged default row equals $M\,(s_B F_B+s_I F_I)\,w_{\mathrm{por}}$. CU-SM rows (`all`) have other tiers or residues except where a key coincides, which it does not. Master rows have no `ore_type` column (SCHEMA §5.5); the §9(f) hand cases recompute every part.
 
 ### 3.3 Notes suffixes (OIL_GAS_SPEC §3.3 grammar)
 
@@ -233,13 +253,13 @@ Named intermediates, in this order, one `product`, `apply` or `split` per step (
 3. $T_{k,c,o}=\mathrm{product}(M_{k,c},\,\mathrm{sh}_{c,o})$, in t. $\mathrm{sh}_{c,o}$ is the family's one tonnage share:
    - the copper class share $s_o$ (§5.1);
    - for REE, route share × charge factor of the variant, multiplied as exact scalars first (§5.2, §6.2);
-   - `steel_bf_route_share` for steel;
+   - `steel_hot_metal_ratio` for steel (t hot metal per t crude steel; D76);
    - otherwise 1, and the step is skipped.
 4. $A_{k,o,g,\tau}=\mathrm{apply}(T_{k,c,o},\ \text{"t"},\ F_{o,g,\tau})$, in Bq/a.
 5. For joint families, $\mathrm{split}(A,\ \text{shares of the variant})$ (§6); otherwise $A$ is the `default` value.
 6. Sum over classes $k$ (and over ore types sharing a key) per master key and variant with `sum_correlated` (§3.2).
 
-EAF scrap steel carries no ore residue (a stated simplification). A contribution whose step-3 tonnage is exactly 0 at central is **skipped**: no lookup, no row, no log (§13.13).
+Only blast-furnace hot metal carries ironmaking residue: scrap-EAF and DRI-EAF steel carry none (a stated simplification; DRI about 12 % of primary iron in 2025). Open-hearth (to about 1990) and BOF steel enter through the hot metal they consume (D76). A contribution whose step-3 tonnage is exactly 0 at central is **skipped**: no lookup, no row, no log (§13.13).
 
 ### 4.3 Attribution check (METHODS §10.2)
 
@@ -251,13 +271,13 @@ For every commodity with a world series: $\sigma_c(y)=\big(\sum_k M_{k,c}(y)\big
 
 ### 5.1 Copper (ore types; D74(a), (c))
 
-For each class share $s_o(y)$, $o\in\{$`porphyry_stratiform`, `iocg_olympic_dam`, `iocg_high_u`, `cu_co_stratiform`$\}$, with $s_{\mathrm{OD}}(y)=$ `prod_copper_od`$_{\mathrm{AUS}}$ / `prod_copper`$_{\mathrm{XWL}}$ (central ratio, exact; zero before 1988):
+For each class share $s_o(y)$, $o\in\{$`porphyry_stratiform`, `iocg_olympic_dam`, `iocg_high_u`, `iocg_intermediate_u` (D76), `cu_co_stratiform`$\}$, with $s_{\mathrm{OD}}(y)=$ `prod_copper_od`$_{\mathrm{AUS}}$ / `prod_copper`$_{\mathrm{XWL}}$ (central ratio, exact; zero before 1988):
 
 $$A^{\mathrm{Cu}}_{k,o,g,\tau}(y)=\mathrm{apply}\big(\mathrm{product}(M_{k,\mathrm{Cu}}(y),\,s_o(y)),\ \text{"t"},\ F_{o,g,\tau}\big)$$
 
 per class $k$ (§4.2 steps 3–4), split by D6 (step 5) and summed over $k$ (step 6)
 
-then D6 (§6.1, §6.3). The smelter family CU-SM applies to the whole copper tonnage (no class split) with the porphyry D6 shares. **Indicative** (copper_classes.md §4.3, 2024): world S5 tailings factor $2.6\times10^{7}$ / $4.8\times10^{7}$ / $2.0\times10^{8}$ Bq per t Cu before D6; smelter terms add $2.3\times10^{6}$.
+then D6 (§6.1, §6.3). The smelter family CU-SM applies to the whole copper tonnage (no class split) with the porphyry D6 shares. **Indicative** (2024, S5 tailings, Bq per t Cu before D6; generator `build_d76_staging.py`): D74 files $2.05\times10^{7}$ / $4.17\times10^{7}$ / $1.85\times10^{8}$; **D76 files $2.31\times10^{7}$ / $4.75\times10^{7}$ / $1.93\times10^{8}$** (central ×1.14; class I carries 16 % of the central, class A (PH, CP) 9 %, OD 25 %, B 45 %, C 4 %). `copper_classes.md` §4.3 printed $4.8\times10^{7}$ with OD at 322 kt. Smelter terms add $2.3\times10^{6}$.
 
 ### 5.2 Rare earths
 
@@ -265,7 +285,7 @@ $M_{s,\mathrm{REE}}$ is wind REO (Nd, Pr, Dy, Tb oxides, about 0.28 t/MW for dir
 
 ### 5.3 Steel, cast iron, aluminium, cement and the rest
 
-Single-product families (`default` / `none`), except zinc and silver (joint, §6). Steel rows include the stack (Pb-210, Po-210, Rn-222 liberated), slag (impounded and dispersed; the dispersed share is in the registry rows, world 0.5/0.8/0.95 [judgement]), sinter/BF dust to landfill and iron-ore tailings (grade D). The fuel-derived part of stack and slag activity is already subtracted in the registry (`commodity_notes.md` §1 item 2), so own-residue rows never contain coke-ash activity. Cement rows are the kiln stack only (`cement_kiln_residue` has no rows: no tonnage per t cement, `commodity_notes.md` §3.4).
+Single-product families (`default` / `none`), except zinc and silver (joint, §6). Steel rows are **per tonne of hot metal** (D76) and include the stack (Pb-210, Po-210, Rn-222 liberated), slag (impounded and dispersed; BF and BOS slag together on the W48 basis, Q-A; the dispersed share is in the registry rows, world 0.5/0.8/0.95 [judgement]), sinter, BF and BOS gas-cleaning dust and sludge to landfill, and iron-ore tailings (grade D). Conversions from the sources' per-tonne-of-steel figures: each source's own hot-metal ratio (NRPB-W48 Scunthorpe 3.7/3.9; RP-135 IJmuiden already per t primary iron) or 0.9 t hot metal per t steel where none is given (UNSCEAR, WSA; flagged in the row notes). The fuel-derived part of stack and slag activity is already subtracted in the registry (`commodity_notes.md` §1 item 2), so own-residue rows never contain coke-ash activity. Cement rows are the kiln stack only (`cement_kiln_residue` has no rows: no tonnage per t cement, `commodity_notes.md` §3.4).
 
 ---
 
@@ -278,6 +298,7 @@ Single-product families (`default` / `none`), except zinc and silver (joint, §6
 | CU-B | Cu, Mo, Au, Ag | Cu | second by value (Q3; Mo or Au) | `d6_value_share_copper_porphyry` / 1 / 0 |
 | CU-SM | as CU-B | Cu | as CU-B | as CU-B |
 | CU-A (PH, CP) | Cu, Au, Ag | Cu | Au (second by value, Q3) | `d6_value_share_copper_iocg_ph_cp` / 1 / 0 |
+| CU-I (D76) | Cu, Au, Ag (Lumwana Cu only) | Cu | Au (second by value, Q3) | `d6_value_share_copper_porphyry` (XWL) / 1 / 0 (no own D6 series: D76 adds none; flagged for Steve, §14.4) |
 | CU-C | Cu, Co | Cu | **Co** (the uranium leaves in cobalt hydroxide, D74(b)) | `d6_value_share_copper_cu_co` / 1 / 0 |
 | CU-OD | Cu (+ Au, Ag), U₃O₈ | Cu | U | $1-w_U$ / 1 / 0 (§6.3) |
 | RE-BO | Fe, REE, Nb | Fe (METHODS §10.1) | REE | `d6_value_share_ree_bayan_obo` / 0 / 1 |
@@ -314,7 +335,7 @@ The five `embedded_fuel` draft rows (steel U238+/Th232, cement U238+, silicon U2
 
 | commodity | fuel | unit | low / central / high | Source |
 |---|---|---|---|---|
-| `steel` | `coal` (coking coal and PCI, as coal) | `t/t` | 0.6 / 0.8 / 1.0 per t BF-route steel | S0421 |
+| `steel` | `coal` (coking coal and PCI, as coal) | `t/t` | 0.667 / 0.889 / 1.11 per t hot metal (D76: WSA 0.6 / 0.8 / 1.0 per t BF-BOF steel / 0.9, flagged) | S0421 |
 | `cement` | `coal` (coal-equivalent kiln fuel; petcoke and waste fuels not separated) | `t/t` | 0.06 / 0.10 / 0.15 | S0432 [I] |
 | `silicon_mg` | `coal` (reductants; charcoal share is biomass, other stream) | `t/t` | 1.0 / 1.7 / 2.5 | S0422 [A] |
 | `aluminium` | `electricity` | `MWh/t` | 14 / 14.5 / 15 | `commodity_notes.md` §1 item 4 |
@@ -378,7 +399,7 @@ Tests read every factor, intensity and share from the files, behind explicit pre
 - **(a) Schema.** `data/streams/wind_solar.csv.gz` passes the validator **with schema v2.6 applied** (Q1, Q2). In particular: `product` in commodities (V11); stage `commodity_supply`, tiers allowed (V03; `commodity_supply` allows impounded, dispersed, liberated, memo_earth_moved); residue/route rules (R02); X03 for every joint key; `factor_ids` resolve (V13, needs Q2); no `embedded_fuel = true` row.
 - **(b) Coverage.** For each family and each year with a driver and a registry row, a row exists for every registry (group, tier, route, residue) combination and, for joint families, all three variants. The committed log has no `no_factor` (v1.1: RE-BO and RE-IC windows start in 1982, S1; every other family's window covers the years in which its tonnage is non-zero). METHODS §4.3 candidates for ④ (U-238 and Th-232 series, Pb-210, Po-210, Rn-222): each appears in some 2020 row. The report lists every commodity under 0.1 % of the stream in every decade (Q16).
 - **(c) Conservation and identities.**
-  1. Class shares: $\sum_o s_o(y)=1$ at central ($10^{-6}$); each copper family's rows divided by its factor and D6 share equal $M_{s,\mathrm{Cu}}s_o$.
+  1. Class shares: $\sum_o s_o(y)=1$ at central ($10^{-6}$), $o$ over the five copper classes including `iocg_intermediate_u` (D76); each copper family's rows divided by its factor and D6 share equal $M_{s,\mathrm{Cu}}s_o$.
   2. REE routes sum to 1; the charge factor is applied once.
   3. Allocation: for each joint key, `default` equals the unallocated value times the share series; `bound_main`/`bound_radio` are the whole value or exact 0 per §6.1.
   4. **OD identity (cross-stream):** for every year 1988–2025 and variant, NUCLEAR F8 (all groups) + copper ledger + the logged military remainder $w_U(1-\phi)P_{\mathrm{OD}}$ $=P_{\mathrm{OD}}$ (relative $10^{-5}$ at central; at low and high only where $\phi$ has equal bounds, because `product` combines bounds non-linearly), recomputed from `prod_copper_od`, the CU-OD factors and $w_U$. Until NUCLEAR_SPEC §14 is built this test is **contingent** and skipped with a reason.
@@ -390,15 +411,15 @@ Tests read every factor, intensity and share from the files, behind explicit pre
   | # | Year | Component | Stream-side quantity | Reference | Independence | Indicative (author arithmetic, not an expectation) |
   |---|---|---|---|---|---|---|
   | B1 | 1990–2006 cumulative | REE, Bayan Obo tailings Th-232 | RE-BO Th232 tailings factor (before D6 and charge factor) × cumulative Bayan Obo REO (CHN `prod_ree_oxide` × `ree_route_share_bayan_obo`, **1990–2006**; the CHN series starts in 1990, so output since the late 1950s before that is outside the sum) | S0405: 149 Mt tailings at 1.0–1.6 Bq/g Th-232 = $1.5$–$2.4\times10^{14}$ Bq to end 2006 | **Partly circular** (the 113 t/t factor comes from the same inventory). Independent upper bound: ore mined to end 2006, 276 Mt at 1.14 Bq/g = $3.1\times10^{14}$ Bq | Stream about 0.31 of the ore bound (about $9.5\times10^{13}$ Bq), 0.40–0.63 of the inventory. **Pass rule (v1.1, S2): stream ≤ ore bound, ≥ 1/10 of it, and within ×3 of the inventory range**: it passes. The shortfall is expected (1958–89 output excluded). v1.0 printed $10^{17}$, a ×1,000 slip |
-  | B2 | 1999 | Steel stack Pb-210 and Po-210 | ST stack factors × GBR `prod_steel` 1999 × `steel_bf_route_share` | NRPB-W48 (S0430): four UK plants $2.1\times10^{10}$ Pb-210, $1.35\times10^{11}$ Po-210 Bq/a | **Partly circular** (the factor's low is Scunthorpe, W48); IJmuiden (RP-135 Table 15) and UNSCEAR 2000 Table 28 set the centre and high | 16.28 Mt × 0.68 (`steel_bf_route_share` 1999) gives Pb-210 $5.09\times10^{10}$ (ratio 2.43) and Po-210 $1.33\times10^{11}$ (ratio 0.98) on the committed build [updated 2026-11-11] |
+  | B2 | 1999 | Steel stack Pb-210 and Po-210 | **ST stack factors (per t hot metal) × GBR `prod_pig_iron` 1999** (12.139 Mt, S0862; D76) | NRPB-W48 (S0430): four UK plants $2.1\times10^{10}$ Pb-210, $1.35\times10^{11}$ Po-210 Bq/a | **Partly circular** (the factor's low is Scunthorpe, W48); IJmuiden (RP-135 Table 15) and UNSCEAR 2000 Table 28 set the centre and high. The own-residue factor (fuel part removed) is compared with whole-plant emissions, about 15 % low at central | **D76 rerun:** 12.139 Mt × 4,920 gives Pb-210 $5.97\times10^{10}$ (**ratio 2.84**, documented known miss) and × 12,600 gives Po-210 $1.53\times10^{11}$ (**ratio 1.13**, pass). Factor bounds × 12.14 Mt: Pb-210 $1.2\times10^{10}$–$1.9\times10^{11}$, Po-210 $7.9\times10^{9}$–$3.2\times10^{11}$; both references inside. (v1.1: 16.28 Mt × 0.68 × per-steel factors, 2.43 / 0.98.) The ratio rises because the conversion is now right, not because the data changed |
   | B3 | 2017 | Aluminium red mud Ra-226 | AL Ra226+ (impounded + dispersed) × `prod_aluminium` 2017 | S0436: about 150 Mt/a red mud at 100–500 Bq/kg Ra-226: $1.5$–$7.5\times10^{13}$ Bq/a | Independent of the factor's tonnage basis (3.2 t/t, S0409 activities) | $9.6\times10^{5}\times5.94\times10^{7}=5.7\times10^{13}$ (inside the range; range test). `commodity_notes.md` §6 item 4 now reads $1.5$–$7.5\times10^{13}$ (corrected 2026-11-11 from a ×1,000 slip) |
   | B4 | 2010 | OD tailings radon | **Deferred to Phase 3** (radon from residues is an engine flow, SCHEMA §3.2) | S0408: completed tailings facility 520 TBq/a (13.9 MBq/s ≈ 439 TBq/a, source quirk) | Independent | Phase 2 checks only that the implied effective ε (about 0.004, Phase 1 §8) lies inside the `metal_tailings` ε triple (premise) |
 
   Two benchmark years with independent references are therefore 1999 (B2) and 2017 (B3), with 1990–2006 (B1) as a consistency check. A B2 Pb-210 ratio above 3 is a **documented miss**, not a failure, if the Po-210 ratio passes (the 4.0e9 versus 3.96e10 Bq/a contradiction in the NRPB papers is unresolved, `commodity_notes.md` §3.2).
-- **(f) Hand-computed cases** (at least twelve, 2020 unless stated): a CU-B `Ra226+` row (all three variants); a CU-OD row in 2023 with $w_U=0.12$ and the matching nuclear F8 row; a CU-C row (COD); a CU-SM slag dispersed row; RE-BO Th232 in 2015 (default, both bounds, charge factor); RE-MW in 2012 and absence in 2011; an ST stack Po210 row (BF share); an AL red-mud dispersed row; a CE `Rn222+` row; an AG row (joint, radio = silver); a wind row merging three classes; a PV rooftop aluminium row; a placeholder-flagged row's notes.
+- **(f) Hand-computed cases** (at least twelve, 2020 unless stated): a CU-B `Ra226+` row (all three variants); a CU-OD row in 2023 with $w_U=0.12$ and the matching nuclear F8 row; a CU-C row (COD); a CU-SM slag dispersed row; RE-BO Th232 in 2015 (default, both bounds, charge factor); RE-MW in 2012 and absence in 2011; an ST stack Po210 row (hot-metal ratio: $M_{s,\mathrm{steel}}\,h(2020)\,F_{0032}$); **(D76)** a merged CU-B + CU-I `Ra226+` row at `XXX` in 2020 (all three variants) and the same key in 1991 (CU-B only, $s_I=0$; 1992–97 have no rows, §10); a CU-A `U238+` row in 2020 with the revised PH factor; an AL red-mud dispersed row; a CE `Rn222+` row; an AG row (joint, radio = silver); a wind row merging three classes; a PV rooftop aluminium row; a placeholder-flagged row's notes.
 - **(g) Fixtures** (miniature trees in `tmp_path`): absent share series → `no_driver`, no raise; a share with high > 1 raises; class shares that do not sum to 1 fail the premise; $\sigma_c>1$ raises; duplicate activity rows raise; ambiguous registry rows propagate; `ore_type=""` does not match an `iocg_high_u` row (exact equality); a missing OD series gives no CU-OD rows and logs `no_driver`; CSP-only capacity logs `no_intensity`.
 - **(h) Pre-1950 file:** header only.
-- **(i) Premise assertions** (examples, each failing with a message naming the premise): `commodity_factors.csv` has columns `factor_id`, `ore_type`; ore types in the registry are exactly {`porphyry_stratiform`, `iocg_olympic_dam`, `iocg_high_u`, `cu_co_stratiform`, `all`, the four REE values, ""}; no `embedded_fuel` row in it; every residue type used has all three parameter sets filled (Appendix A applied); the three copper class shares plus the OD share sum to 1 (central, $10^{-6}$); REE route shares sum to 1; `prod_copper_od` ≤ `prod_copper`$_{\mathrm{AUS}}$; `u_production_od` ≤ `u_production`$_{\mathrm{AUS}}$ in every year; $w_U\in[0,1]$; placeholder rows carry `PLACEHOLDER` in `notes`; `steel_bf_route_share` within ±0.15 of `prod_pig_iron/prod_steel` (`XWL`) where both exist (a drift fails loudly, it does not stop the build); charge-factor bounds 1 and 5.9; the `wind_solar` rows of `events.csv` are exactly E006, E007, E012, E014, E017, E018, E019, E020, E021 (Q18: markers, no rows written); the implied OD effective ε 0.004 lies in the `metal_tailings` ε222 triple.
+- **(i) Premise assertions** (examples, each failing with a message naming the premise): `commodity_factors.csv` has columns `factor_id`, `ore_type`; ore types in the registry are exactly {`porphyry_stratiform`, `iocg_olympic_dam`, `iocg_high_u`, `iocg_intermediate_u` (D76), `cu_co_stratiform`, `all`, the four REE values, ""}; no `embedded_fuel` row in it; every residue type used has all three parameter sets filled (Appendix A applied); the four copper class shares plus the OD share sum to 1 (central, $10^{-6}$); REE route shares sum to 1; `prod_copper_od` ≤ `prod_copper`$_{\mathrm{AUS}}$; `u_production_od` ≤ `u_production`$_{\mathrm{AUS}}$ in every year; $w_U\in[0,1]$; placeholder rows carry `PLACEHOLDER` in `notes`; **`steel_hot_metal_ratio` equals `prod_pig_iron/prod_steel` (`XWL`, central) to $10^{-9}$ relative in every year 1950–2025** (D76; replaces the ±0.15 band of v1.1; the stored value has six significant digits, so compare against the ratio rounded to six significant digits, or use $10^{-5}$ relative) and its notes do not start `PLACEHOLDER`; charge-factor bounds 1 and 5.9; the `wind_solar` rows of `events.csv` are exactly E006, E007, E012, E014, E017, E018, E019, E020, E021 (Q18: markers, no rows written); the implied OD effective ε 0.004 lies in the `metal_tailings` ε222 triple; **(D76)** `cu_class_share_iocg_intermediate_u` is 0 before 1997 and in $(0,0.05)$ from 1997; the `iocg_intermediate_u` rows have region `XWL` and windows tiling 1997–2025 without gap or overlap.
 - **(j) CLI** as OIL_GAS_SPEC §9(j).
 
 ## 10. Known limits and misses (carried onto the rows, not hidden)
@@ -411,17 +432,18 @@ Tests read every factor, intensity and share from the files, behind explicit pre
 |---|---|---|
 | Copper B `porphyry_stratiform` | B (activity), C (tonnage) | No tailings measurement from Chile, Peru, China, Indonesia, Kazakhstan, Russia, Mexico (57 % of 2024 output, G-CU-3); 200 t/t held constant |
 | Copper OD | B | EIS-derived; OD ore grade contradictions (100–600 ppm U) |
-| Copper PH, CP | C | Derived from U ppm, not Bq; tonnages [A] |
+| Copper PH, CP | C | Derived from U ppm, not Bq; tonnages [A]. PH head assay read (D76) |
+| Copper I (Salobo, Sossego, Ernest Henry, Lumwana; D76) | C–D | Ore U from compilations (Hitzman and Valenta Table 1, n = 1–4 per deposit) and one Lumwana feasibility test; tailings assumed equal to ore U; Sossego's larger Sequeirinho body is under 10 ppm (the low); mine tonnages [A] |
 | Copper C (DRC) | C | Modelled (Manzuk); no Katanga radium measurement |
 | Copper smelter | C–D | Off-gas row is one 1980s plant (G-CU-2) |
 | REE | B–C | Route shares placeholders; Dy/Tb route; charge factor |
-| Steel | A–B (stack), B–C (slag), D (iron-ore tailings) | No Chinese or Indian sinter data (most of world steel) |
+| Steel | A–B (stack), B–C (slag), D (iron-ore tailings) | No Chinese or Indian sinter data (most of world steel); per t hot metal with 0.9 t/t assumed where the source gives no ratio (D76) |
 | Aluminium | B | Calciner and smelter emissions missing |
 | Cement | C | Kiln Po-210 spans ×37 (Kunze 2.1e3 vs UNSCEAR 3.9e4) |
 | Zinc, silver, silicon, glass, glass fibre, cast iron | D | Assumptions; zinc intensity conflict (JRC 5.5 vs NREL 0.03–0.11 t/MW) |
 | Tin, TiO2 | C | Slag per t tin [A]; TiO2 use per GW [A] |
 
-**Structural limits:** no stream-level benchmark (§9(e)); PV before 2001 absent; CSP absent; thin film ignored; rooftop intensity is a 2010 Swiss inventory; no repowering or replacement capacity series (capacity additions only); wind vintage data only 2010–2022; Tier 2 grid excluded; the iron share of the Bayan Obo pool, and copper's non-energy share of every copper pool, are outside the energy streams by design; REE single route split for all oxides; other IOCG mines (Salobo, Candelaria, Sossego, Ernest Henry; about 2.5 % of world copper) left in class B, which would add about 51 % to the 2024 copper factor if they were class A (the largest unresolved lever); D6 shares are placeholders (Q4); all heap-leach/SX-EW copper is treated as class B; no decay, exhalation or seepage in the stream (engine).
+**Structural limits:** no stream-level benchmark (§9(e)); PV before 2001 absent; CSP absent; thin film ignored; rooftop intensity is a 2010 Swiss inventory; no repowering or replacement capacity series (capacity additions only); wind vintage data only 2010–2022; Tier 2 grid excluded; the iron share of the Bayan Obo pool, and copper's non-energy share of every copper pool, are outside the energy streams by design; REE single route split for all oxides; other IOCG mines: since D76 Salobo, Sossego, Ernest Henry and Lumwana are class I (about 2.2 % of world copper, 16 % of the 2024 central), Candelaria and Manto Verde are confirmed class B; the remaining lever is the class I grade itself (ore assays n = 1–4, no tailings assay except Lumwana) and the mine tonnages [A]; **steel (D76, Q-A, Q-B):** DRI-EAF excluded by construction (DRI about 12 % of primary iron, so iron-ore tailings miss about 10 %); stack rows sinter-dominated, biased high for pellet-fed furnaces (about 10× less Pb-210 per t iron); BF and BOS slag not split; $h$ includes foundry pig iron (negligible overlap with `cast_iron`); D6 shares are placeholders (Q4); all heap-leach/SX-EW copper is treated as class B; no decay, exhalation or seepage in the stream (engine).
 
 ## 11. Open questions
 
@@ -476,7 +498,7 @@ All data items below are **built and staged** under `build/d74_staging/` with th
    - Bayan Obo has produced since the late 1950s, and ionic clays since the 1980s.
    The per-tonne values are carried back unchanged, with a note on each of the 17 rows. `prod_ree_oxide` CHN is **not** extended: the repository has no CHN source before 1990. The stream does not use that series (only B1 does), so its 1990 start limits B1 only.
 10. **S2, B1.** The ×1,000 slip is corrected to $10^{14}$ Bq and the period is 1990–2006. The pass rule and result are in §9(e).
-11. **S3, steel share.** `steel_bf_route_share` is set to `prod_pig_iron/prod_steel` (`XWL`) in years where the era placeholder lay outside ±0.15 of that ratio. That is 1950–69: the ratio is 0.71–0.75 against the placeholder 0.90, because open-hearth steel was pig iron plus scrap. These rows are flagged in `notes`. 1970–81 (0.80) was inside the band and is kept. The ±0.15 premise is unchanged.
+11. **S3, steel share. Superseded by D76:** the series is `steel_hot_metal_ratio`, equal to the ratio in every year; the premise is equality (§9(i)). Text of v1.1 kept for the record: `steel_bf_route_share` is set to `prod_pig_iron/prod_steel` (`XWL`) in years where the era placeholder lay outside ±0.15 of that ratio. That is 1950–69: the ratio is 0.71–0.75 against the placeholder 0.90, because open-hearth steel was pig iron plus scrap. These rows are flagged in `notes`. 1970–81 (0.80) was inside the band and is kept. The ±0.15 premise is unchanged.
 12. **S4, order of operations.** The factor is applied per class, then the classes are summed (§3.2, §4.2 steps 1–6). Bounds are those of the stepwise products. The summed-tonnage form of v1.0 is withdrawn.
 13. **Zero tonnage.** A contribution whose step-3 tonnage is exactly 0 at central (a structural zero share or a zero intensity) is skipped: **no row, no `select`, no `no_factor` or `no_driver` entry**. Missing years are treated differently:
     - a capacity year missing **inside** a series' span gives `no_driver`;
@@ -495,11 +517,77 @@ All data items below are **built and staged** under `build/d74_staging/` with th
     - The identity is tested at central. It is tested at low and high only where $\phi$ has equal bounds, which is no year today.
 19. **S11, exact shares.** These are used at **central value only**, as exact scalars (LIB_SPEC §2.2 does the same for D6 shares): D6 value shares, copper class shares, REE route shares, the charge factor and `od_value_share_u`.
     - In the staged data their low = central = high anyway.
-    - Drivetrain, utility and steel-route shares are also low = central = high in the staged data. They enter through `product` as `Bounds`, which gives the same result.
+    - Drivetrain, utility shares and the hot-metal ratio (D76) are also low = central = high in the staged data. They enter through `product` as `Bounds`, which gives the same result.
 20. **S5, `source_ids` and driver basis.** As OTHER_SPEC §13.14:
-    - A row's `source_ids` is the union of its commodity factor's `source_ids` and those of every activity row behind a contribution that was computed (not skipped, §13.13). Those rows are: capacity; drivetrain or utility share; intensity; class, route, charge, steel-route and D6 shares; and `prod_copper_od` and `prod_copper` for CU-OD.
+    - A row's `source_ids` is the union of its commodity factor's `source_ids` and those of every activity row behind a contribution that was computed (not skipped, §13.13). Those rows are: capacity; drivetrain or utility share; intensity; class, route, charge and D6 shares and the hot-metal ratio (D76); and `prod_copper_od` and `prod_copper` for CU-OD.
     - The `driver basis` suffix uses only the bases of those contributions' capacity and intensity rows.
     - Share rows give the `share basis` and `allocation basis` suffixes instead (§3.3).
+
+## 14. D76 (v1.2): work, data and test items
+
+Approved by Steve 2026-12-02 (§0.1). Order: (1) the spec-blind test-writer writes or updates the tests of §14.3 from this spec; (2) the code-writer makes the §14.1 change; (3) the staged files of `build/d76_staging/` are copied into place in one commit (`APPLY.md`); (4) `python -m pipeline.validate --root .`, then `wind_solar` and `nuclear` rebuilt with `--write`. `data/` is not touched before (1) and (2) are done.
+
+### 14.1 Code (`pipeline/streams/wind_solar.py`; nothing else)
+
+1. `BF_SERIES = "steel_bf_route_share"` → `"steel_hot_metal_ratio"` (the constant may be renamed, e.g. `HM_SERIES`). The steel arithmetic is unchanged: $T=\mathrm{product}(M_{k,\mathrm{steel}},\,h)$ with $h$ as `Bounds` (exact).
+2. `FAMILIES["copper"]` gains `("iocg_intermediate_u", "XWL")` (after `iocg_high_u`).
+3. `COPPER_CLASS_SERIES` gains `"iocg_intermediate_u": "cu_class_share_iocg_intermediate_u"`.
+4. `JOINT` gains `("copper", "iocg_intermediate_u"): ("d6_value_share_copper_porphyry", "XWL", 1.0, 0.0)`.
+
+No other code changes: the merge with CU-B at `XXX` (§3.2), the notes grammar (`CU: iocg_intermediate_u`), `source_ids` and the log follow from the existing rules. `pipeline/tests/streams/wind_solar_oracle.py` needs the same four facts.
+
+### 14.2 Staged data (`build/d76_staging/`, generator `research/wind_solar/build_d76_staging.py`)
+
+| File | Change |
+|---|---|
+| `data/activity/wind_solar_shares.csv` | 76 `steel_bf_route_share` rows replaced in place by `steel_hot_metal_ratio` (1950–2025); 76 `cu_class_share_iocg_intermediate_u` rows inserted (one after each year's `cu_class_share_cu_co_stratiform` row); `cu_class_share_porphyry_stratiform` rebalanced in 1997–2025 ($-s_I$) and 2024–25 (OD own-ore), notes "B = 1 - A - OD - C - I" in all 76 rows |
+| `data/reference/commodity_factors.csv` | 35 ST rows per t hot metal; 14 `iocg_high_u` U-series rows (PH 1,100 Bq/kg; `source_ids` + S0866); +40 `iocg_intermediate_u` rows `commodity:0187`–`0226` (4 eras × 10 groups) |
+| `data/reference/vocab.json` | `ore_types.copper` gains `iocg_intermediate_u` (SCHEMA v2.6a) |
+| `data/reference/commodity_fuel_inputs.csv` | steel coal row per t hot metal (reference only) |
+| `data/activity/commodity_production.csv` | +47 pig iron / crude steel rows (S0861, S0862); `prod_copper_od` 2024–25 replaced (203.1 and 202.0 kt, own ore, Q-E) |
+| `data/activity/uranium.csv` | `u_production_od` 2024–25 (BHP), `u_production` AUS 2025 (Q-F) |
+| `data/sources.csv` | +9: S0861–S0864 (steel, BHP), S0865 DISR REQ Sep 2026, S0866 Hitzman and Valenta 2005, S0867 Vale Salobo spec, S0868 IAEA-TECDOC-1849, S0869 Lumwana EIA 2005; S0458 note extended (Table 1 read) |
+
+CU-I registry rows (Bq per t Cu, before D6; U-series head, members at ratio 1 except `U235+` 0.0461; Th-232 head with `Ra228+`, `Th228+`):
+
+| Window | Cu-tonnage weights | `U238+` low / central / high | `Th232` low / central / high | S5 central |
+|---|---|---|---|---|
+| 1997–2003 | Ernest Henry 1.00 | $4.17\times10^{7}$ / $6.79\times10^{7}$ / $1.00\times10^{8}$ | $1.35\times10^{6}$ / $4.40\times10^{6}$ / $1.30\times10^{7}$ | $2.76\times10^{8}$ |
+| 2004–2007 | Sossego 0.51, Ernest Henry 0.49 | $2.60\times10^{7}$ / $7.49\times10^{7}$ / $1.11\times10^{8}$ | as above | $3.04\times10^{8}$ |
+| 2008–2011 | Sossego 0.36, Ernest Henry 0.30, Lumwana 0.35 | $2.34\times10^{7}$ / $7.89\times10^{7}$ / $1.35\times10^{8}$ | $1.88\times10^{6}$ / $5.80\times10^{6}$ / $1.69\times10^{7}$ | $3.21\times10^{8}$ |
+| 2012–2025 | Salobo 0.35, Sossego 0.19, Ernest Henry 0.17, Lumwana 0.29 | $3.59\times10^{7}$ / $8.45\times10^{7}$ / $1.43\times10^{8}$ | $2.10\times10^{6}$ / $6.49\times10^{6}$ / $1.90\times10^{7}$ | $3.45\times10^{8}$ |
+
+Member inputs (U in ore = tailings; 1 ppm U = 12.35 Bq/kg U-238; tailings t per t Cu): Salobo 32 / 42.7 / 57 ppm, 150 / 177 / 210; Sossego 10 / 60 / 75 ppm, 90 / 110 / 130; Ernest Henry 37.5 / 50 / 62.5 ppm, 90 / 110 / 130; Lumwana 8.7 / 33 / 60 ppm, 190 / 210 / 240. Th-232 15 / 40 / 100 Bq/kg [A].
+
+### 14.3 Test items (spec-blind; tests read every value from the files behind premises)
+
+**Steel**
+1. `wind_solar_shares.csv` has no `steel_bf_route_share` row and exactly 76 `steel_hot_metal_ratio` rows (`XWL`, 1950–2025, unit `1`, basis `compiled`, low = central = high), none of whose notes start `PLACEHOLDER`.
+2. Premise: each equals `prod_pig_iron`/`prod_steel` (`XWL`, central) to $10^{-5}$ relative (six stored digits); e.g. 2025 = 1,271.2 / 1,848.9 = 0.6875.
+3. Every ST row's notes start "Per tonne of hot metal" (head rows) or contain "REVISION D76" (all 35 rows).
+4. ST rows of the stream: value = $M_{k,\mathrm{steel}}\,h(y)\,F$ (per class, then `sum_correlated`), e.g. a 2020 ST `Po210` liberated row; `source_ids` contain the `steel_hot_metal_ratio` row's sources (S0831 or S0807 and S0410 to 2024; S0861 in 2025).
+5. `placeholder_share` log: no entry for the steel series (37 entries in the D76 build, was 40); ST rows' notes carry no `share basis: placeholder` suffix.
+6. B2 (§9(e)): Pb-210 ratio $2.84\pm0.01$ (documented known miss, not a failure), Po-210 $1.13\pm0.01$ (pass), using GBR `prod_pig_iron` 1999 = 12.139 Mt.
+7. `commodity_fuel_inputs.csv` steel coal row 0.667 / 0.889 / 1.11 t/t (not read by the script).
+
+**Copper**
+8. Registry: `iocg_intermediate_u` rows exist only for `copper`, region `XWL`, residue `metal_tailings`, tier `impounded`, `allocation_variant` `default`, `allocation_rule` `alloc:value`, groups exactly those of CU-B, windows 1997–2003, 2004–07, 2008–11, 2012–25.
+9. Family coverage: for every year 1997–2025 with copper tonnage, every CU-I group contributes to the `XXX` copper `metal_tailings` row of the same key; before 1997 $s_I=0$, so CU-I is skipped silently (§13.13: no row, no `select`, no log).
+10. Merge identity: for each `XXX` copper `metal_tailings` row and variant, value = $\sum_k$ `sum_correlated` of $M_{k,\mathrm{Cu}}s_B F_B a_v$ and $M_{k,\mathrm{Cu}}s_I F_I a_v$, with $a_{\mathrm{default}}$ = `d6_value_share_copper_porphyry`, $a_{\mathrm{bound\_main}}=1$, $a_{\mathrm{bound\_radio}}=0$; `factor_ids` list both factor ids from 1997; notes name both ore types from 1997.
+11. Class shares: porphyry + high_u + intermediate + cu_co + `prod_copper_od`/`prod_copper` = 1 at central ($10^{-6}$) in every year 1950–2025; intermediate 2024 = 0.0219565 (505 kt / 23.0 Mt).
+12. CU-A (`iocg_high_u`) 2019–25 `U238+` row 8.682e7 / 1.336e8 / 1.873e8 and 2009–18 7.2e7 / 1.045e8 / 1.562e8 (read from the registry; the test asserts the notes cite 1,100 Bq/kg).
+13. CU-OD 2024–25 rows use `prod_copper_od` = 203,100 and 202,000 t (own ore).
+14. Row count unchanged (15,298 in the D76 build): CU-I adds no new key; `no_factor` 0.
+15. Fixtures: (a) `cu_class_share_iocg_intermediate_u` absent → `no_driver` for that series, CU-B rows written with the B part only; (b) a CU-I share with high > 1 raises; (c) `ore_type=""` or `iocg_high_u` does not select an `iocg_intermediate_u` row (exact equality).
+
+**Existing tests to update** (`pipeline/tests/streams/test_wind_solar.py`, `wind_solar_oracle.py`; minimal, intent unchanged): rename `steel_bf_route_share` → `steel_hot_metal_ratio` (eight places) and drop it from `GROUP_S_PLACEHOLDER`; `test_bf_share_near_pig_iron_ratio` becomes the equality premise; `test_placeholder_rows_carry_placeholder_notes` must not expect the steel series; B2 uses GBR `prod_pig_iron` 1999; `ORE_TYPES_COPPER` gains `iocg_intermediate_u`; the family-region map gains `("copper", "iocg_intermediate_u"): "XWL"`; the class-share list gains the new series; `test_porphyry_family_rows_are_tonnes_times_share_times_factor_times_d6` adds the CU-I part from 1997 (item 10); method names saying `bf_share` may be renamed.
+
+### 14.4 Flagged for Steve (not blocking)
+
+- CU-I uses the porphyry D6 series (0.85); D76 adds no `d6_value_share_copper_iocg_intermediate` series. Salobo and Ernest Henry carry more gold by value than a typical porphyry, so the default copper share may be high by a few per cent.
+- CU-I member tonnages are recollections [A] (±20 %); replace from Vale (Salobo, Sossego), Evolution/Glencore (Ernest Henry) and Barrick (Lumwana) reports.
+- Sossego central 60 ppm is the structurally higher Sossego body; the larger Sequeirinho body is under 10 ppm (Hitzman Table 1), which is the row's low. The blended mill feed is probably nearer the low.
+- Tier 2 T&D copper (indicative, not in the stream): central $3.0\ \mathrm{Mt}\times4.75\times10^{7}\times0.85=1.21\times10^{14}$ Bq/a (low $3.2\times10^{13}$, high $8.7\times10^{14}$); `tier2_memo.md` used $1.23\times10^{14}$ (copper_classes 4.84e7); the D74 files give $1.06\times10^{14}$.
 
 ## Appendix A. Engine parameters for the eight residue types (approved, D74 Q14; staged)
 
@@ -537,3 +625,4 @@ Bold = newly proposed seepage (the other four types already have seepage from D5
 | 2026-11-11 | v0.1 DRAFT. D74 recorded; open questions Q1–Q18; Appendix A residue parameters. |
 | 2026-11-11 | **v1.1.** Test-round clarifications S1–S11 (§13.9–§13.20): REE windows from 1982; B1 corrected to $10^{14}$ Bq over 1990–2006, with a pass rule; steel-route share taken from pig iron where out of band; per-class stepwise arithmetic. |
 | 2026-11-11 | **v1.0 FINAL.** Steve approved all resolutions (§0). OD-only and PH+CP rows, factor ids, rooftop rule fixed; data staged under `build/d74_staging/` (§12). |
+| 2026-12-02 | **v1.2 (D76, Steve).** Steel driver `steel_hot_metal_ratio`, ST rows per t hot metal, B2 on GBR pig iron (2.84 / 1.13); pig iron and crude steel 2024–25; OD uranium 2024–25 read and OD copper own ore (Q-E); AUS uranium 2025 (Q-F); ore type `iocg_intermediate_u` and PH 1,100 Bq/kg; Q-A–Q-D as recommended (§0.1, §14). |

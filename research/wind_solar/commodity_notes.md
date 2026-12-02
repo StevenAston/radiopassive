@@ -30,7 +30,7 @@ Conventions: all values are **head activities** in Bq per tonne (METHODS 3.2 mul
 - **Key has no ore-type dimension (OQ-SCHEMA-2).** Bayan Obo, ionic clay, monazite and Mount Weld REE all share (`ree_oxide`, group, tier, residue type, region, year). I worked around it with residue type and year_from for ionic clays. A column such as `ore_type` is cleaner.
 - **Region cell** must be one code; the Phase 1 seed's 'AUS;MYS' and 'CHN;MMR' are invalid. Lynas WLP is written as MYS; Myanmar clays not written.
 - **Residue types with no epsilon/seepage set** (the engine refuses to run on empty sets): epsilon is empty for `ree_tailings`, `red_mud`, `metal_tailings`, `iron_ore_tailings`; seepage AND epsilon are empty for `ree_process_residue`, `smelter_slag`, `other_commodity_residue`, `cement_kiln_residue`. Phase 1 notes section 8 has epsilon proposals for the first group and for `smelter_slag`.
-- **Activity series missing from data/activity:** BF-BOF share of steel (steel rows are per tonne of BF-BOF steel; EAF scrap carries little ore), pig-iron fraction of cast iron, REO route shares (Bayan Obo / other Chinese / ionic clay / Lynas / monazite), and REO-equivalent charge factor.
+- **Activity series missing from data/activity:** hot-metal ratio of steel (resolved by D76, 2026-12-02: steel rows are per tonne of hot metal, driven by `steel_hot_metal_ratio` = world `prod_pig_iron`/`prod_steel`; scrap-EAF and DRI-EAF steel carry no ironmaking residue), pig-iron fraction of cast iron, REO route shares (Bayan Obo / other Chinese / ionic clay / Lynas / monazite), and REO-equivalent charge factor.
 
 ## 3. Per commodity
 
@@ -44,10 +44,11 @@ Confidence grades: A measured at several sites, B one measured site or one docum
 - Not done: route shares by year; Dy and Tb come from ionic clays, not Bayan Obo.
 
 ### 3.2 Steel, grade A-B for stack, B-C for slag
-- Stack (per t BF-BOF steel): Pb-210 total 1.6e3 (Scunthorpe, NRPB-W48 Table 3) to 1e4 (IJmuiden, RP-135 Table 15; UNSCEAR 2000); Po-210 total 1e4 (W48), 1.6e4 (IJmuiden), 1.7e4 (UNSCEAR). **Contradiction:** the older NRPB paper gives Scunthorpe Po-210 4.0e9 Bq/a, W48 3.96e10; I use W48 and put the lower in the low bound. Sinter stack dust is 9.98e4 Bq/kg Po-210 (S0430).
+- **D76 (2026-12-02): every steel (ST) row is per tonne of hot metal** (blast-furnace pig iron), driven by `steel_hot_metal_ratio` = world `prod_pig_iron`/`prod_steel`; the figures in this section are the original per-tonne-of-steel readings, and the conversions are in the row notes (W48 own ratio 3.7/3.9 for Scunthorpe; RP-135 IJmuiden already per t primary iron; 0.9 t hot metal per t steel ASSUMED for UNSCEAR and WSA). See `d76_proposal.md` §1.
+- Stack (originally read per t steel; now per t hot metal, D76): Pb-210 total 1.6e3 (Scunthorpe, NRPB-W48 Table 3; 1.7e3 per t hot metal) to 1e4 (IJmuiden, RP-135 Table 15, per t primary iron; UNSCEAR 2000); Po-210 total 1e4 (W48), 1.6e4 (IJmuiden), 1.7e4 (UNSCEAR). **Contradiction:** the older NRPB paper gives Scunthorpe Po-210 4.0e9 Bq/a, W48 3.96e10; I use W48 and put the lower in the low bound. Sinter stack dust is 9.98e4 Bq/kg Po-210 (S0430).
 - Slag 0.41 t/t steel (Scunthorpe; RP-135 gives 0.2 t/t iron, so the range is wide); 0.088 Bq/g U-series, 0.049 Th-series; Pb-210 and Po-210 depleted.
 - Fate: EU 2022 BF slag 100% used (82.5% cement), steel slag 70% roads; EU 2024 92%; Australia/NZ 60%. World dispersed share 0.5/0.8/0.95 is a judgement.
-- Dust to landfill 14.6 kg/t, Pb-210 900 Bq/kg; BF dust 15-25 Bq/g at IJmuiden.
+- Dust to landfill 14.6 kg/t steel (15.4 kg per t hot metal, D76), Pb-210 900 Bq/kg; BF dust 15-25 Bq/g at IJmuiden.
 - Iron-ore tailings: grade D (tailings per tonne assumed).
 - Gap: sinter-plant measurements outside the UK/NL (China, India are most of world steel and are less abated: the high bounds are not meant to cover them); Rn-222 from UNSCEAR page-image data.
 
